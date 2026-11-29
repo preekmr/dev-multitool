@@ -2,6 +2,20 @@
 
 All notable changes to Dev Multitool are listed here.
 
+## 0.4.0 — 2026-11-29
+
+- **JSON Path:** **Multitool: JSON Copy Path at Cursor** copies the path of the value under the cursor, e.g.
+  `$.users[3].name` (one line per cursor). New setting `multitool.json.pathStyle` picks JSONPath, JSON Pointer or JS style.
+- **Multitool: JSON Go to Path…** selects the value at a path, or takes a full JSONPath query such as `$..price`,
+  `$.items[*].id` or `$.books[?(@.price > 10)]`: every match is highlighted with a match count in the status bar,
+  **F3** / **Shift+F3** move between them and **Escape** clears them. Filters never run JavaScript.
+- **Multitool: JSON Count Array Items** shows how many items the array at the cursor holds, with a Copy button.
+- **Status bar** in JSON files: the path at the cursor (click to copy) and the array's item count. Setting
+  `multitool.json.statusBar.enabled`.
+- **Folded counts:** folding an array shows `12 items` after its `[`, folding an object shows `5 keys` after its `{`.
+  Settings `multitool.json.arrayCountHints.enabled` and `multitool.json.arrayCountHints.minItems`.
+- Files over 10 MB get no counts or status bar path (`multitool.json.maxFileSizeKB`); the commands still work.
+
 ## 0.3.0 — 2026-11-17
 
 - **JSON Compare:** compare two JSON files or open tabs side by side, ignoring key order and formatting.
