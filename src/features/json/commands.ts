@@ -17,7 +17,7 @@ export const HINTS_ENABLED_SETTING = 'json.arrayCountHints.enabled';
 export const HINTS_MIN_ITEMS_SETTING = 'json.arrayCountHints.minItems';
 export const MAX_FILE_SIZE_SETTING = 'json.maxFileSizeKB';
 
-export const HINT_DEFAULTS = { enabled: true, minItems: 2, maxFileSizeKB: 2048 } as const;
+export const HINT_DEFAULTS = { enabled: true, minItems: 2, maxFileSizeKB: 10240 } as const;
 
 /** Languages that get inline hints. Commands also work in any other tab whose text is JSON. */
 export const HINT_LANGUAGES = ['json', 'jsonc'] as const;

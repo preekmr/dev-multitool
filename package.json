@@ -995,7 +995,7 @@
         },
         "multitool.json.maxFileSizeKB": {
           "type": "integer",
-          "default": 2048,
+          "default": 10240,
           "minimum": 0,
           "markdownDescription": "Files larger than this (in KB) get no count hints, so big files stay fast. The JSON commands still work on them."
         }

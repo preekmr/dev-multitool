@@ -72,6 +72,7 @@ describe('registry', () => {
     expect(configuration.properties['multitool.json.pathStyle']).toMatchObject({ default: 'jsonpath' });
     expect(configuration.properties['multitool.json.arrayCountHints.enabled']).toMatchObject({ default: true });
     expect(configuration.properties['multitool.json.arrayCountHints.minItems']).toMatchObject({ default: 2 });
+    expect(configuration.properties['multitool.json.maxFileSizeKB']).toMatchObject({ default: 10240 });
   });
 
   it('package.json activation events match the features (run "npm run sync" if this fails)', () => {

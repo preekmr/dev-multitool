@@ -86,7 +86,7 @@ right-click menu → Multitool → JSON, or `Multitool: Run Tool…`.
 **Inline counts:** in JSON and JSON with comments files, folding an array shows a faded `12 items` label right
 after its `[`, and folding an object shows `5 keys` after its `{`. Open regions show nothing. Only arrays and
 objects with 2 or more items or keys get a label. Change the threshold with `multitool.json.arrayCountHints.minItems`, or turn the
-hints off with `multitool.json.arrayCountHints.enabled`. Files over 2 MB get no hints, so big files stay fast
+hints off with `multitool.json.arrayCountHints.enabled`. Files over 10 MB get no hints, so big files stay fast
 (`multitool.json.maxFileSizeKB`). The hints are VS Code inlay hints, so `editor.inlayHints.enabled` also applies.
 
 Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3].name`) to copy paths in another
@@ -117,7 +117,7 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | `multitool.json.pathStyle` | `"jsonpath"` | How JSON Copy Path at Cursor writes paths: `"jsonpath"` (`$.a[0]`), `"pointer"` (`/a/0`) or `"js"` (`a[0]`). |
 | `multitool.json.arrayCountHints.enabled` | `true` | Show the item or key count on folded arrays and objects in JSON files. |
 | `multitool.json.arrayCountHints.minItems` | `2` | Only show the count when a folded array or object has at least this many items or keys. |
-| `multitool.json.maxFileSizeKB` | `2048` | Files larger than this get no count hints; the JSON commands still work. |
+| `multitool.json.maxFileSizeKB` | `10240` | Files larger than this get no count hints; the JSON commands still work. |
 
 ## All tools
 
