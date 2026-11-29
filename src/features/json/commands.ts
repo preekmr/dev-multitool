@@ -65,20 +65,20 @@ export const jsonPathFeature = defineFeature({
       type: 'boolean',
       default: HINT_DEFAULTS.enabled,
       markdownDescription:
-        'Show how many items each array holds, right after its `[`, in JSON and JSON with comments files. Hints also follow `#editor.inlayHints.enabled#`.',
+        'When you fold an array or object in a JSON or JSON with comments file, show how many items (`12 items`) or keys (`5 keys`) it holds, right after its `[` or `{`. Hints also follow `#editor.inlayHints.enabled#`.',
     },
     [`multitool.${HINTS_MIN_ITEMS_SETTING}`]: {
       type: 'integer',
       default: HINT_DEFAULTS.minItems,
       minimum: 0,
-      markdownDescription: 'Only show the array count hint for arrays with at least this many items.',
+      markdownDescription: 'Only show the count on folded arrays and objects with at least this many items or keys.',
     },
     [`multitool.${MAX_FILE_SIZE_SETTING}`]: {
       type: 'integer',
       default: HINT_DEFAULTS.maxFileSizeKB,
       minimum: 0,
       markdownDescription:
-        'Files larger than this (in KB) get no array count hints, so big files stay fast. The JSON commands still work on them.',
+        'Files larger than this (in KB) get no count hints, so big files stay fast. The JSON commands still work on them.',
     },
   },
   activationEvents: HINT_LANGUAGES.map((l) => `onLanguage:${l}`),

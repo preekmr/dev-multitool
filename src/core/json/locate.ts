@@ -22,12 +22,6 @@ export interface ArrayInfo {
   range: OffsetRange;
 }
 
-export interface ArrayLocation {
-  /** Offset of the array's `[`. */
-  openBracketOffset: number;
-  count: number;
-}
-
 export type ResolveResult =
   | ({ found: true } & OffsetRange)
   | {
@@ -166,12 +160,24 @@ export function arrayInfoAt(text: string, offset: number): ArrayInfo | null {
   return { count: node.children?.length ?? 0, path: pathOf(node), range: { offset: node.offset, length: node.length } };
 }
 
-/** Every array in the document, in document order. */
-export function collectArrays(text: string): ArrayLocation[] {
+export interface ContainerLocation {
+  kind: 'array' | 'object';
+  /** Offset of the `[` or `{`. */
+  openOffset: number;
+  /** Offset of the closing `]` or `}` (the last character for a container that is never closed). */
+  closeOffset: number;
+  /** Items of an array, keys of an object (duplicates count each time). */
+  count: number;
+}
+
+/** Every array and object in the document, outer before inner, in document order. */
+export function collectContainers(text: string): ContainerLocation[] {
   const { root } = parseJson(text);
-  const out: ArrayLocation[] = [];
+  const out: ContainerLocation[] = [];
   const visit = (node: Node) => {
-    if (node.type === 'array') out.push({ openBracketOffset: node.offset, count: node.children?.length ?? 0 });
+    if (node.type === 'array' || node.type === 'object') {
+      out.push({ kind: node.type, openOffset: node.offset, closeOffset: node.offset + Math.max(node.length, 1) - 1, count: node.children?.length ?? 0 });
+    }
     node.children?.forEach(visit);
   };
   if (root) visit(root);

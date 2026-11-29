@@ -33,12 +33,14 @@ const s = vi.hoisted(() => ({
     | {
         selector: unknown;
         provider: {
-          provideInlayHints(doc: unknown, range: unknown): { position: { line: number; character: number }; label: string; paddingRight?: boolean }[];
+          provideInlayHints(doc: unknown, range: unknown): { position: { line: number; character: number }; label: string; paddingLeft?: boolean; paddingRight?: boolean }[];
           onDidChangeInlayHints(listener: () => void): unknown;
         };
       },
   onConfig: undefined as undefined | ((e: { affectsConfiguration(s: string): boolean }) => void),
   hintRefreshes: 0,
+  visibleEditors: [] as { document: unknown; visibleRanges: unknown[] }[],
+  onVisible: undefined as undefined | ((e: { textEditor: unknown }) => void),
 }));
 
 vi.mock('../src/telemetry', () => ({
@@ -85,6 +87,7 @@ vi.mock('vscode', () => {
     dispose() {}
   }
   class InlayHint {
+    paddingLeft?: boolean;
     paddingRight?: boolean;
     constructor(
       public position: Position,
@@ -111,6 +114,13 @@ vi.mock('vscode', () => {
     window: {
       get activeTextEditor() {
         return s.editor;
+      },
+      get visibleTextEditors() {
+        return s.visibleEditors;
+      },
+      onDidChangeTextEditorVisibleRanges: (l: typeof s.onVisible) => {
+        s.onVisible = l;
+        return { dispose() {} };
       },
       createTextEditorDecorationType: () => ({ dispose() {} }),
       showInformationMessage: async (m: string) => {
@@ -220,6 +230,8 @@ beforeEach(() => {
     hints: undefined,
     onConfig: undefined,
     hintRefreshes: 0,
+    visibleEditors: [],
+    onVisible: undefined,
   });
   registerJsonPath({ subscriptions: [] } as unknown as vscode.ExtensionContext);
 });
@@ -362,7 +374,7 @@ describe('JSON Count Array Items', () => {
 });
 
 /** A fake TextDocument for the hints provider. */
-function hintDoc(text: string, version = 1) {
+function hintDoc(text: string, version = 1, languageId = 'json') {
   const lineStarts = [0];
   for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1);
   const positionAt = (o: number) => {
@@ -373,6 +385,7 @@ function hintDoc(text: string, version = 1) {
   return {
     uri: { toString: () => 'file:/ws/a.json' },
     version,
+    languageId,
     lineCount: lineStarts.length,
     getText: vi.fn(() => text),
     lineAt: (line: number) => ({ range: { end: positionAt(line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length) } }),
@@ -382,58 +395,158 @@ function hintDoc(text: string, version = 1) {
   };
 }
 const everything = new vscode.Range(new vscode.Position(0, 0), new vscode.Position(10_000, 0));
+const lines = (a: number, b: number) => new vscode.Range(new vscode.Position(a, 0), new vscode.Position(b, 0));
+/** Shows `doc` in an editor whose visible line ranges are `ranges` ([start, end] pairs); returns the editor. */
+function show(doc: ReturnType<typeof hintDoc>, ...ranges: [number, number][]) {
+  const editor = { document: doc, visibleRanges: ranges.map(([a, b]) => lines(a, b)) };
+  s.visibleEditors.push(editor);
+  return editor;
+}
 const hintsFor = (doc: ReturnType<typeof hintDoc>, range: unknown = everything) =>
   s.hints!.provider.provideInlayHints(doc, range).map((h) => `${h.position.line}:${h.position.character} ${h.label}`);
 
-describe('inline array count hints', () => {
-  const text = '{\n  "users": [{"tags": ["a", "b", "c"]}, {}],\n  "one": [1],\n  "none": []\n}';
+describe('count hints on collapsed arrays and objects', () => {
+  const text = [
+    '{', //                         0
+    '  "users": [', //              1
+    '    {"id": 1, "tags": [', //   2
+    '      "a", "b"', //            3
+    '    ]},', //                   4
+    '    {"id": 2}', //             5
+    '  ],', //                      6
+    '  "meta": {', //               7
+    '    "a": 1,', //               8
+    '    "b": 2', //                9
+    '  },', //                      10
+    '  "one": [', //                11
+    '    1', //                     12
+    '  ]', //                       13
+    '}', //                         14
+  ].join('\n');
 
   it('registers for JSON and JSONC', () => {
     expect(s.hints!.selector).toEqual([{ language: 'json' }, { language: 'jsonc' }]);
   });
 
-  it('shows "N items" after each [ of arrays with 2 or more items by default', () => {
-    expect(hintsFor(hintDoc(text))).toEqual(['1:12 2 items', '1:22 3 items']);
-    const [first] = s.hints!.provider.provideInlayHints(hintDoc(text), everything);
-    expect(first.paddingRight).toBe(true);
+  it('nothing folded, no hints', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 14]);
+    expect(hintsFor(doc)).toEqual([]);
+  });
+
+  it('a folded array shows "N items" after its [', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 1], [6, 14]);
+    expect(hintsFor(doc)).toEqual(['1:12 2 items']);
+    const [hint] = s.hints!.provider.provideInlayHints(doc, everything);
+    expect(hint.paddingLeft).toBe(true);
+    expect(hint.paddingRight).toBe(true);
+  });
+
+  it('a folded object shows "N keys" after its {', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 7], [10, 14]);
+    expect(hintsFor(doc)).toEqual(['7:11 2 keys']);
+  });
+
+  it('a nested fold inside an open array, and two folds at once', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 2], [4, 7], [10, 14]);
+    expect(hintsFor(doc)).toEqual(['2:5 2 keys', '7:11 2 keys']); // object and array open on line 2: the outer one wins
+  });
+
+  it('the whole document folded', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 0], [14, 14]);
+    expect(hintsFor(doc)).toEqual(['0:1 3 keys']);
   });
 
   it('follows the minItems and enabled settings', () => {
-    s.config['json.arrayCountHints.minItems'] = 0;
-    expect(hintsFor(hintDoc(text))).toEqual(['1:12 2 items', '1:22 3 items', '2:10 1 item', '3:11 0 items']);
+    const doc = hintDoc(text);
+    show(doc, [0, 11], [13, 14]);
+    expect(hintsFor(doc)).toEqual([]); // 1 item, under the default of 2
+    s.config['json.arrayCountHints.minItems'] = 1;
+    expect(hintsFor(doc)).toEqual(['11:10 1 item']);
     s.config['json.arrayCountHints.minItems'] = -3; // invalid: back to the default
-    expect(hintsFor(hintDoc(text))).toHaveLength(2);
+    expect(hintsFor(doc)).toEqual([]);
+    s.config['json.arrayCountHints.minItems'] = 0;
     s.config['json.arrayCountHints.enabled'] = false;
-    expect(hintsFor(hintDoc(text))).toEqual([]);
+    expect(hintsFor(doc)).toEqual([]);
   });
 
-  it('only for the visible range', () => {
-    const range = new vscode.Range(new vscode.Position(1, 20), new vscode.Position(3, 0));
-    expect(hintsFor(hintDoc(text), range)).toEqual(['1:22 3 items']);
+  it('only for the requested range', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 1], [6, 7], [10, 14]);
+    expect(hintsFor(doc, lines(5, 14))).toEqual(['7:11 2 keys']);
+    expect(hintsFor(doc, lines(0, 2))).toEqual(['1:12 2 items']);
+  });
+
+  it('a fold in a split editor counts too', () => {
+    const doc = hintDoc(text);
+    show(doc, [0, 14]);
+    show(doc, [0, 7], [10, 14]);
+    expect(hintsFor(doc)).toEqual(['7:11 2 keys']);
+  });
+
+  it("another document's folds don't count", () => {
+    const doc = hintDoc(text);
+    const other = { ...hintDoc(text), uri: { toString: () => 'file:/ws/b.json' } };
+    show(other, [0, 7], [10, 14]);
+    expect(hintsFor(doc)).toEqual([]);
   });
 
   it('skips files over maxFileSizeKB', () => {
-    s.config['json.maxFileSizeKB'] = 0;
-    expect(hintsFor(hintDoc(text))).toEqual([]);
-    const big = '[' + Array.from({ length: 600 }, (_, i) => i).join(', ') + ']';
+    const big = '[\n' + Array.from({ length: 600 }, (_, i) => `  ${i}`).join(',\n') + '\n]';
+    const doc = hintDoc(big);
+    show(doc, [0, 0], [601, 601]);
     s.config['json.maxFileSizeKB'] = 1;
-    expect(hintsFor(hintDoc(big))).toEqual([]);
-    s.config['json.maxFileSizeKB'] = 4;
-    expect(hintsFor(hintDoc(big))).toEqual(['0:1 600 items']);
+    expect(hintsFor(doc)).toEqual([]);
+    s.config['json.maxFileSizeKB'] = 8;
+    expect(hintsFor(doc)).toEqual(['0:1 600 items']);
   });
 
   it('parses once per document version', () => {
     const doc = hintDoc(text, 7);
+    show(doc, [0, 1], [6, 14]);
     hintsFor(doc);
-    hintsFor(doc, new vscode.Range(new vscode.Position(1, 0), new vscode.Position(2, 0)));
+    hintsFor(doc, lines(1, 2));
     expect(doc.getText).toHaveBeenCalledTimes(1);
-    const edited = hintDoc('[1, 2, 3, 4]', 8);
-    expect(hintsFor(edited)).toEqual(['0:1 4 items']);
   });
 
-  it('works on JSONC and half-written JSON', () => {
-    expect(hintsFor(hintDoc('{\n  // c\n  "a": [1, 2, 3,],\n}'))).toEqual(['2:8 3 items']);
-    expect(hintsFor(hintDoc('{"a": [1, 2, [3, ', 2))).toEqual(['0:7 3 items']);
+  it('works on JSONC with comments and trailing commas', () => {
+    const doc = hintDoc('{\n  // c\n  "a": [\n    1, 2, 3,\n  ],\n}', 2, 'jsonc');
+    show(doc, [0, 2], [4, 5]);
+    expect(hintsFor(doc)).toEqual(['2:8 3 items']);
+  });
+
+  it('redraws once the folds change, not on plain scrolling', () => {
+    vi.useFakeTimers();
+    try {
+      const doc = hintDoc(text);
+      const editor = show(doc, [0, 14]);
+      s.onVisible!({ textEditor: editor });
+      vi.runAllTimers();
+      expect(s.hintRefreshes).toBe(0); // no folds, same as before
+      editor.visibleRanges = [lines(0, 7), lines(10, 14)];
+      s.onVisible!({ textEditor: editor });
+      s.onVisible!({ textEditor: editor });
+      vi.runAllTimers();
+      expect(s.hintRefreshes).toBe(1);
+      editor.visibleRanges = [lines(2, 7), lines(10, 20)]; // scrolled, same fold
+      s.onVisible!({ textEditor: editor });
+      vi.runAllTimers();
+      expect(s.hintRefreshes).toBe(1);
+      editor.visibleRanges = [lines(0, 14)]; // unfolded
+      s.onVisible!({ textEditor: editor });
+      vi.runAllTimers();
+      expect(s.hintRefreshes).toBe(2);
+      const plain = { document: { ...hintDoc(text), languageId: 'plaintext' }, visibleRanges: [lines(0, 1), lines(5, 9)] };
+      s.onVisible!({ textEditor: plain });
+      vi.runAllTimers();
+      expect(s.hintRefreshes).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('redraws when a multitool.json setting changes', () => {

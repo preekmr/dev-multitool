@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrayInfoAt,
-  collectArrays,
-  countHints,
+  collapsedHints,
+  collectContainers,
+  foldGaps,
   itemsLabel,
+  keysLabel,
   describePath,
   formatPath,
   isJson,
@@ -259,43 +261,117 @@ describe('arrayInfoAt', () => {
   });
 });
 
-describe('collectArrays', () => {
-  it('lists every array in document order', () => {
-    const text = '{"a": [1, [], [2, 3]], "b": {"c": ["x"]}}';
-    expect(collectArrays(text)).toEqual([
-      { openBracketOffset: text.indexOf('[1'), count: 3 },
-      { openBracketOffset: text.indexOf('[]'), count: 0 },
-      { openBracketOffset: text.indexOf('[2'), count: 2 },
-      { openBracketOffset: text.indexOf('["x"]'), count: 1 },
+describe('collectContainers', () => {
+  it('lists every array and object, outer first, in document order', () => {
+    const text = '{"a": [1, {}, [2, 3]], "b": {"c": ["x"]}}';
+    expect(collectContainers(text)).toEqual([
+      { kind: 'object', openOffset: 0, closeOffset: text.length - 1, count: 2 },
+      { kind: 'array', openOffset: text.indexOf('[1'), closeOffset: text.indexOf(']]') + 1, count: 3 },
+      { kind: 'object', openOffset: text.indexOf('{}'), closeOffset: text.indexOf('{}') + 1, count: 0 },
+      { kind: 'array', openOffset: text.indexOf('[2'), closeOffset: text.indexOf('3]') + 1, count: 2 },
+      { kind: 'object', openOffset: text.indexOf('{"c"'), closeOffset: text.length - 2, count: 1 },
+      { kind: 'array', openOffset: text.indexOf('["x"]'), closeOffset: text.indexOf('"]') + 1, count: 1 },
     ]);
-    expect(collectArrays('')).toEqual([]);
-    expect(collectArrays('[1, 2')).toEqual([{ openBracketOffset: 0, count: 2 }]);
+    expect(collectContainers('')).toEqual([]);
+    expect(collectContainers('42')).toEqual([]);
+  });
+
+  it('half-written JSON still lists what is there', () => {
+    expect(collectContainers('[1, 2')).toEqual([{ kind: 'array', openOffset: 0, closeOffset: 4, count: 2 }]);
   });
 });
 
-describe('countHints', () => {
-  const text = '{"a": [1, 2, 3], "b": [], "c": [1], "d": [[1, 2], [3]]}';
-  const arrays = collectArrays(text);
-  const labels = (hints: { offset: number; label: string }[]) => hints.map((h) => `${text.slice(h.offset - 1, h.offset)}${h.label}`);
-
-  it('labels arrays with at least minItems items, right after the bracket', () => {
-    const hints = countHints(arrays, 2);
-    expect(hints.map((h) => h.offset)).toEqual([text.indexOf('[1, 2, 3]') + 1, text.indexOf('[[') + 1, text.indexOf('[1, 2]') + 1]);
-    expect(labels(hints)).toEqual(['[3 items', '[2 items', '[2 items']);
-    expect(countHints(arrays, 0).map((h) => h.label)).toEqual(['3 items', '0 items', '1 item', '2 items', '2 items', '1 item']);
-    expect(countHints(arrays, 10)).toEqual([]);
+describe('foldGaps', () => {
+  it('finds the hidden lines between visible ranges', () => {
+    expect(foldGaps([{ start: 0, end: 40 }])).toEqual([]);
+    expect(foldGaps([{ start: 0, end: 3 }, { start: 9, end: 20 }])).toEqual([{ startLine: 3, endLine: 8 }]);
+    // Unsorted input, and two folds.
+    expect(foldGaps([{ start: 12, end: 15 }, { start: 0, end: 2 }, { start: 6, end: 8 }])).toEqual([
+      { startLine: 2, endLine: 5 },
+      { startLine: 8, endLine: 11 },
+    ]);
   });
 
-  it('only for brackets inside the requested range', () => {
-    const from = text.indexOf('"d"');
-    expect(countHints(arrays, 1, from, text.length).map((h) => h.label)).toEqual(['2 items', '2 items', '1 item']);
-    expect(countHints(arrays, 1, 0, text.indexOf('[1, 2, 3]'))).toHaveLength(1);
+  it('touching ranges are no fold', () => {
+    expect(foldGaps([{ start: 0, end: 3 }, { start: 4, end: 9 }])).toEqual([]);
+    expect(foldGaps([])).toEqual([]);
+  });
+});
+
+describe('collapsedHints', () => {
+  // line 0: {
+  // line 1:   "users": [
+  // line 2:     {"id": 1},
+  // line 3:     {"id": 2}
+  // line 4:   ],
+  // line 5:   "meta": {
+  // line 6:     "a": 1,
+  // line 7:     "b": 2
+  // line 8:   },
+  // line 9:   "one": [
+  // line 10:    1
+  // line 11:  ]
+  // line 12: }
+  const text = [
+    '{',
+    '  "users": [',
+    '    {"id": 1},',
+    '    {"id": 2}',
+    '  ],',
+    '  "meta": {',
+    '    "a": 1,',
+    '    "b": 2',
+    '  },',
+    '  "one": [',
+    '    1',
+    '  ]',
+    '}',
+  ].join('\n');
+  const containers = collectContainers(text);
+  const lineOf = (offset: number) => text.slice(0, offset).split('\n').length - 1;
+  const labels = (gaps: { startLine: number; endLine: number }[], min = 2) =>
+    collapsedHints(containers, gaps, lineOf, min).map((h) => `${lineOf(h.offset)}:${text[h.offset - 1]}${h.label}`);
+
+  it('no folds, no hints', () => {
+    expect(labels([])).toEqual([]);
   });
 
-  it('itemsLabel', () => {
+  it('a folded array shows items, a folded object shows keys', () => {
+    // VS Code hides from the line after the fold start up to the line before the closing bracket.
+    expect(labels([{ startLine: 1, endLine: 3 }])).toEqual(['1:[2 items']);
+    expect(labels([{ startLine: 5, endLine: 7 }])).toEqual(['5:{2 keys']);
+    // Some fold providers hide the closing line too.
+    expect(labels([{ startLine: 5, endLine: 8 }])).toEqual(['5:{2 keys']);
+    expect(labels([{ startLine: 1, endLine: 3 }, { startLine: 5, endLine: 7 }])).toEqual(['1:[2 items', '5:{2 keys']);
+  });
+
+  it('the whole document folded labels the root', () => {
+    expect(labels([{ startLine: 0, endLine: 11 }])).toEqual(['0:{3 keys']);
+  });
+
+  it('a gap that does not match a container is ignored', () => {
+    expect(labels([{ startLine: 2, endLine: 5 }])).toEqual([]);
+    expect(labels([{ startLine: 1, endLine: 2 }])).toEqual([]);
+  });
+
+  it('keeps the minimum count', () => {
+    expect(labels([{ startLine: 9, endLine: 10 }])).toEqual([]);
+    expect(labels([{ startLine: 9, endLine: 10 }], 1)).toEqual(['9:[1 item']);
+  });
+
+  it('when several containers open on the fold line, the outermost one wins', () => {
+    const t = '[[\n  1,\n  2\n]]';
+    const c = collectContainers(t);
+    const lo = (offset: number) => t.slice(0, offset).split('\n').length - 1;
+    expect(collapsedHints(c, [{ startLine: 0, endLine: 2 }], lo, 0).map((h) => [h.offset, h.label])).toEqual([[1, '1 item']]);
+  });
+
+  it('labels', () => {
     expect(itemsLabel(0)).toBe('0 items');
     expect(itemsLabel(1)).toBe('1 item');
     expect(itemsLabel(12)).toBe('12 items');
+    expect(keysLabel(1)).toBe('1 key');
+    expect(keysLabel(5)).toBe('5 keys');
   });
 });
 
