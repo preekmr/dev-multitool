@@ -101,7 +101,7 @@ describe('parsePath', () => {
 
   it('rejects queries with a pointer to simple paths', () => {
     for (const q of ['$..price', '$.users[*]', '$.users.*', '$.users[?(@.age > 3)]', '$[0:2]', '$[0,1]']) {
-      expect(() => parsePath(q), q).toThrow(/Queries are not supported yet/);
+      expect(() => parsePath(q), q).toThrow(/This is a JSONPath query/);
     }
   });
 

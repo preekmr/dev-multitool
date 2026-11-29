@@ -41,6 +41,11 @@ const s = vi.hoisted(() => ({
   hintRefreshes: 0,
   visibleEditors: [] as { document: unknown; visibleRanges: unknown[] }[],
   onVisible: undefined as undefined | ((e: { textEditor: unknown }) => void),
+  statusItems: [] as { id: string; text: string; tooltip?: string; command?: string; name?: string; visible: boolean }[],
+  onSelection: undefined as undefined | ((e: { textEditor: unknown }) => void),
+  onActive: undefined as undefined | (() => void),
+  onDocChange: undefined as undefined | ((e: { document: unknown; contentChanges?: unknown[] }) => void),
+  executed: [] as unknown[][],
 }));
 
 vi.mock('../src/telemetry', () => ({
@@ -110,7 +115,9 @@ vi.mock('vscode', () => {
     ThemeColor: class {
       constructor(public id: string) {}
     },
-    TextEditorRevealType: { InCenter: 2 },
+    TextEditorRevealType: { InCenter: 2, InCenterIfOutsideViewport: 3 },
+    OverviewRulerLane: { Center: 2 },
+    StatusBarAlignment: { Left: 1, Right: 2 },
     window: {
       get activeTextEditor() {
         return s.editor;
@@ -122,7 +129,24 @@ vi.mock('vscode', () => {
         s.onVisible = l;
         return { dispose() {} };
       },
-      createTextEditorDecorationType: () => ({ dispose() {} }),
+      onDidChangeTextEditorSelection: (l: typeof s.onSelection) => {
+        s.onSelection = l;
+        return { dispose() {} };
+      },
+      onDidChangeActiveTextEditor: (l: NonNullable<typeof s.onActive>) => {
+        const prev = s.onActive;
+        s.onActive = () => {
+          prev?.();
+          l();
+        };
+        return { dispose() {} };
+      },
+      createStatusBarItem: (id: string) => {
+        const item = { id, text: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
+        s.statusItems.push(item);
+        return item;
+      },
+      createTextEditorDecorationType: (o: Record<string, unknown>) => ({ options: o, dispose() {} }),
       showInformationMessage: async (m: string) => {
         s.infos.push(m);
         return s.infoPick;
@@ -140,13 +164,26 @@ vi.mock('vscode', () => {
     },
     workspace: {
       getConfiguration: () => ({ get: (k: string, d: unknown) => (k in s.config ? s.config[k] : d) }),
-      onDidChangeConfiguration: (l: typeof s.onConfig) => {
-        s.onConfig = l;
+      onDidChangeConfiguration: (l: NonNullable<typeof s.onConfig>) => {
+        const prev = s.onConfig;
+        s.onConfig = (e) => {
+          prev?.(e);
+          l(e);
+        };
         return { dispose() {} };
       },
       onDidCloseTextDocument: () => ({ dispose() {} }),
+      onDidChangeTextDocument: (l: NonNullable<typeof s.onDocChange>) => {
+        const prev = s.onDocChange;
+        s.onDocChange = (e) => {
+          prev?.(e);
+          l(e);
+        };
+        return { dispose() {} };
+      },
     },
     commands: {
+      executeCommand: async (id: string, ...args: unknown[]) => void s.executed.push([id, ...args]),
       registerCommand: (id: string, fn: (...args: unknown[]) => unknown) => {
         s.commands.set(id, fn);
         return { dispose() {} };
@@ -232,6 +269,11 @@ beforeEach(() => {
     hintRefreshes: 0,
     visibleEditors: [],
     onVisible: undefined,
+    statusItems: [],
+    onSelection: undefined,
+    onActive: undefined,
+    onDocChange: undefined,
+    executed: [],
   });
   registerJsonPath({ subscriptions: [] } as unknown as vscode.ExtensionContext);
 });
@@ -335,7 +377,10 @@ describe('JSON Go to Path…', () => {
     await cmd(JSON_PATH.goToPath);
     const validate = s.inputOptions!.validateInput!;
     expect(validate('$.users[0]')).toBeUndefined();
-    expect(validate('$..name')).toMatch(/Queries are not supported yet/);
+    expect(validate('$..name')).toBeUndefined(); // a query
+    expect(validate('$.users[?(@.age > 1)]')).toBeUndefined();
+    expect(validate('..name')).toMatch(/starts with \$/);
+    expect(validate('$[?(@.a ===)]')).toMatch(/Invalid query/);
     expect(validate('$.users[x]')).toMatch(/not an index/);
     // Escape closes the box and does nothing.
     expect(s.runs).toEqual([]);
@@ -553,5 +598,187 @@ describe('count hints on collapsed arrays and objects', () => {
     s.onConfig!({ affectsConfiguration: (k) => k === 'multitool.json' });
     s.onConfig!({ affectsConfiguration: () => false });
     expect(s.hintRefreshes).toBe(1);
+  });
+});
+
+describe('status bar', () => {
+  const item = (id: string) => s.statusItems.find((i) => i.id === id)!;
+  /** Opens `marked` (cursor at `|`) and runs the debounced update. */
+  function at(marked: string, languageId = 'json') {
+    const ed = open(marked, languageId);
+    const doc = s.editor!.document as Record<string, unknown>;
+    const text = ed.text;
+    const lineStarts = [0];
+    for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1);
+    Object.assign(doc, {
+      uri: { toString: () => `file:/ws/${languageId}-${text.length}.json` },
+      version: 1,
+      lineCount: lineStarts.length,
+      lineAt: (line: number) => ({ range: { end: (doc.positionAt as (o: number) => unknown)(line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length) } }),
+    });
+    vi.useFakeTimers();
+    try {
+      s.onActive!();
+      vi.runAllTimers();
+    } finally {
+      vi.useRealTimers();
+    }
+    return { path: item('multitool.json.path'), count: item('multitool.json.count') };
+  }
+
+  it('shows the path and the array count, with click commands', () => {
+    const { path, count } = at('{"users": [{"name": "A|nn"}, {}, {}]}');
+    expect(path).toMatchObject({ visible: true, text: '$(json) $.users[0].name', command: JSON_PATH.copyPath });
+    expect(path.tooltip).toContain('$.users[0].name');
+    expect(count).toMatchObject({ visible: true, text: '[ 3 items ]', command: JSON_PATH.countArrayItems });
+  });
+
+  it('hides the count outside arrays, and shows the root', () => {
+    const { path, count } = at('{"a": |1}');
+    expect(path.text).toBe('$(json) $.a');
+    expect(count.visible).toBe(false);
+    expect(at('|{"a": 1}').path.text).toBe('$(json) $');
+  });
+
+  it('follows the path style', () => {
+    s.config['json.pathStyle'] = 'pointer';
+    expect(at('{"a": [0, |1]}').path.text).toBe('$(json) /a/1');
+    expect(at('|{"a": 1}').path.text).toBe('$(json) (document root)');
+  });
+
+  it('long paths keep their end', () => {
+    const key = 'k'.repeat(80);
+    const { path } = at(`{"${key}": {"last": |1}}`);
+    expect(path.text.startsWith('$(json) …')).toBe(true);
+    expect(path.text.endsWith('.last')).toBe(true);
+    expect(path.tooltip).toContain(key);
+  });
+
+  it('hidden for other languages, when turned off, and over the size limit', () => {
+    expect(at('{"a": |1}', 'plaintext').path.visible).toBe(false);
+    s.config['json.statusBar.enabled'] = false;
+    expect(at('{"a": |1}').path.visible).toBe(false);
+    delete s.config['json.statusBar.enabled'];
+    s.config['json.maxFileSizeKB'] = 0;
+    expect(at('{"a": |1}').path.visible).toBe(false);
+  });
+
+  it('works on JSONC and half-written JSON', () => {
+    expect(at('{\n  // c\n  "a": [1, |2,],\n}', 'jsonc').count.text).toBe('[ 2 items ]');
+    expect(at('{"a": [1, 2, |').path.text).toBe('$(json) $.a');
+  });
+
+  it('updates once for a burst of cursor moves', () => {
+    const { path } = at('{"a": |1, "b": 2}');
+    const editor = s.editor!;
+    const doc = editor.document as unknown as { positionAt(o: number): vscode.Position };
+    vi.useFakeTimers();
+    try {
+      editor.selection = new vscode.Selection(doc.positionAt(14), doc.positionAt(14));
+      editor.selections = [editor.selection];
+      s.onSelection!({ textEditor: editor });
+      s.onSelection!({ textEditor: editor });
+      expect(path.text).toBe('$(json) $.a');
+      vi.runAllTimers();
+      expect(path.text).toBe('$(json) $.b');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('JSON Go to Path… with a JSONPath query', () => {
+  const doc = '{\n  "items": [\n    {"id": 1, "qty": 3},\n    {"id": 2, "qty": 0},\n    {"id": 3, "qty": 5}\n  ],\n  "meta": {"id": 9}\n}';
+  const matchItem = () => s.statusItems.find((i) => i.id === 'multitool.json.matches')!;
+  const selected = (text: string, offsetAt: (p: vscode.Position) => number) => selectedText(text, offsetAt);
+  const decorated = () => s.editor!.decorations;
+  const queryActive = () => s.executed.filter((e) => e[0] === 'setContext' && e[1] === 'multitool.json.queryActive').map((e) => e[2]);
+
+  it('highlights every match, selects the first and shows the count', async () => {
+    const { text, offsetAt } = open('|' + doc);
+    s.input = '$..id';
+    await cmd(JSON_PATH.goToPath);
+    expect(selected(text, offsetAt)).toBe('1');
+    expect(decorated()[0]).toHaveLength(4); // all matches
+    expect(matchItem()).toMatchObject({ visible: true, text: '$(search) 1 of 4', command: JSON_PATH.nextMatch });
+    expect(matchItem().tooltip).toContain('$..id');
+    expect(queryActive()).toEqual([true]);
+    expect(s.runs).toMatchObject([{ toolId: 'json.goToPath', outputMode: 'query', outcome: 'ok' }]);
+  });
+
+  it('next and previous wrap around', async () => {
+    const { text, offsetAt } = open('|' + doc);
+    s.input = '$..id';
+    await cmd(JSON_PATH.goToPath);
+    await cmd(JSON_PATH.nextMatch);
+    expect(selected(text, offsetAt)).toBe('2');
+    await cmd(JSON_PATH.previousMatch);
+    await cmd(JSON_PATH.previousMatch);
+    expect(selected(text, offsetAt)).toBe('9');
+    expect(matchItem().text).toBe('$(search) 4 of 4');
+    await cmd(JSON_PATH.nextMatch);
+    expect(selected(text, offsetAt)).toBe('1');
+  });
+
+  it('starts at the first match after the cursor', async () => {
+    const { text, offsetAt } = open(doc.replace('{"id": 3', '|{"id": 3'));
+    s.input = '$..id';
+    await cmd(JSON_PATH.goToPath);
+    expect(selected(text, offsetAt)).toBe('3');
+    expect(matchItem().text).toBe('$(search) 3 of 4');
+  });
+
+  it('filters', async () => {
+    const { text, offsetAt } = open('|' + doc);
+    s.input = '$.items[?(@.qty > 0)].id';
+    await cmd(JSON_PATH.goToPath);
+    expect(selected(text, offsetAt)).toBe('1');
+    expect(matchItem().text).toBe('$(search) 1 of 2');
+  });
+
+  it('no match warns and highlights nothing', async () => {
+    open('|' + doc);
+    s.input = '$..nope';
+    await cmd(JSON_PATH.goToPath);
+    expect(s.warnings).toEqual(['Multitool JSON Go to Path…: nothing matches $..nope.']);
+    expect(matchItem().visible).toBe(false);
+    expect(s.runs).toMatchObject([{ outcome: 'inputError' }]);
+  });
+
+  it('clear removes the highlights; editing or switching editors clears too', async () => {
+    open('|' + doc);
+    s.input = '$..id';
+    await cmd(JSON_PATH.goToPath);
+    await cmd(JSON_PATH.clearMatches);
+    expect(matchItem().visible).toBe(false);
+    expect(decorated().slice(-2)).toEqual([[], []]);
+    expect(queryActive()).toEqual([true, false]);
+
+    await cmd(JSON_PATH.goToPath);
+    s.onDocChange!({ document: s.editor!.document, contentChanges: [{}] });
+    expect(matchItem().visible).toBe(false);
+
+    await cmd(JSON_PATH.goToPath);
+    s.onDocChange!({ document: s.editor!.document, contentChanges: [] }); // e.g. saving: no edit
+    expect(matchItem().visible).toBe(true);
+    s.editor = undefined;
+    s.onActive!();
+    expect(matchItem().visible).toBe(false);
+  });
+
+  it('next without matches says so', async () => {
+    open('|' + doc);
+    await cmd(JSON_PATH.nextMatch);
+    expect(s.status).toEqual(['$(search) No JSONPath query matches to move between']);
+  });
+
+  it('a simple path after a query clears the matches', async () => {
+    const { text, offsetAt } = open('|' + doc);
+    s.input = '$..id';
+    await cmd(JSON_PATH.goToPath);
+    s.input = '$.meta';
+    await cmd(JSON_PATH.goToPath);
+    expect(matchItem().visible).toBe(false);
+    expect(selected(text, offsetAt)).toBe('{"id": 9}');
   });
 });

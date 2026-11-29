@@ -2,3 +2,4 @@
 export * from './path';
 export * from './locate';
 export * from './hints';
+export * from './query';

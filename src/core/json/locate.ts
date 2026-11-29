@@ -116,7 +116,11 @@ const KIND: Record<string, string> = {
 
 /** Finds the value at `segments`, or says where the path stops matching. */
 export function resolvePath(text: string, segments: readonly PathSegment[]): ResolveResult {
-  const { root } = parseJson(text);
+  return resolveInTree(parseJson(text).root, segments);
+}
+
+/** `resolvePath` on an already parsed tree. */
+export function resolveInTree(root: Node | undefined, segments: readonly PathSegment[]): ResolveResult {
   if (!root) return { found: false, reason: 'the document has no JSON value', resolved: 0 };
   let node = root;
   for (let i = 0; i < segments.length; i++) {
@@ -182,4 +186,26 @@ export function collectContainers(text: string): ContainerLocation[] {
   };
   if (root) visit(root);
   return out;
+}
+
+export interface CursorInfo {
+  /** Path of the value at the cursor, as `pathAtOffset` gives it. */
+  path: PathSegment[];
+  /** The closest array around the cursor, as `arrayInfoAt` gives it, or null. */
+  array: { count: number; path: PathSegment[] } | null;
+}
+
+/**
+ * Path and enclosing array at `offset` from an already parsed tree (see `parseJson`), so a caller
+ * that caches the parse doesn't parse again on every cursor move. Null when there is no JSON value.
+ */
+export function cursorInfo(root: Node | undefined, offset: number): CursorInfo | null {
+  if (!root) return null;
+  const node = valueNodeAt(root, offset);
+  let arr = node;
+  while (arr && arr.type !== 'array') arr = arr.parent;
+  return {
+    path: node ? pathOf(node) : [],
+    array: arr ? { count: arr.children?.length ?? 0, path: pathOf(arr) } : null,
+  };
 }

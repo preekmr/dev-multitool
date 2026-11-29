@@ -70,7 +70,7 @@ Good to know:
 
 ## JSON Path and array counts
 
-Three commands and inline counts for finding your way around a JSON file. They work in JSON and JSON with comments, in a
+Commands, a status bar and inline counts for finding your way around a JSON file. They work in JSON and JSON with comments, in a
 half-written file, and in any other tab whose text is valid JSON. Find them in the Command Palette, the editor's
 right-click menu → Multitool → JSON, or `Multitool: Run Tool…`.
 
@@ -80,13 +80,22 @@ right-click menu → Multitool → JSON, or `Multitool: Run Tool…`.
 - **Multitool: JSON Go to Path…** asks for a path (filled in with the one at the cursor), then selects that value
   and scrolls it into view. It reads all three styles: `$.users[3].name`, `users[3].name` and `/users/3/name`.
   If nothing is there it tells you where the path stops matching, e.g. `$.users is an array with 2 items`.
+  It also takes full JSONPath queries, such as `$..price`, `$.items[*].id`, `$.books[1:]` or
+  `$.books[?(@.price > 10)]`: every match is highlighted, the first one after the cursor is selected, and the
+  status bar shows `2 of 12`. Press **F3** / **Shift+F3** (or **Multitool: JSON Next Query Match** / **Previous
+  Query Match**) to move between them, and **Escape** to clear them. Editing the file clears them too. Filters
+  only read values; they never run JavaScript.
 - **Multitool: JSON Count Array Items** shows how many items the array at the cursor holds (the closest one
   around the cursor, or the array of the key you're on), with a **Copy** button.
+
+**Status bar:** in JSON and JSON with comments files, the status bar shows the path at the cursor (click it to
+copy) and, inside an array, its item count, like `[ 12 items ]` (click it for Count Array Items). Turn it off
+with `multitool.json.statusBar.enabled`.
 
 **Inline counts:** in JSON and JSON with comments files, folding an array shows a faded `12 items` label right
 after its `[`, and folding an object shows `5 keys` after its `{`. Open regions show nothing. Only arrays and
 objects with 2 or more items or keys get a label. Change the threshold with `multitool.json.arrayCountHints.minItems`, or turn the
-hints off with `multitool.json.arrayCountHints.enabled`. Files over 10 MB get no hints, so big files stay fast
+hints off with `multitool.json.arrayCountHints.enabled`. Files over 10 MB get no hints and no status bar path, so big files stay fast
 (`multitool.json.maxFileSizeKB`). The hints are VS Code inlay hints, so `editor.inlayHints.enabled` also applies.
 
 Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3].name`) to copy paths in another
@@ -117,7 +126,8 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | `multitool.json.pathStyle` | `"jsonpath"` | How JSON Copy Path at Cursor writes paths: `"jsonpath"` (`$.a[0]`), `"pointer"` (`/a/0`) or `"js"` (`a[0]`). |
 | `multitool.json.arrayCountHints.enabled` | `true` | Show the item or key count on folded arrays and objects in JSON files. |
 | `multitool.json.arrayCountHints.minItems` | `2` | Only show the count when a folded array or object has at least this many items or keys. |
-| `multitool.json.maxFileSizeKB` | `10240` | Files larger than this get no count hints; the JSON commands still work. |
+| `multitool.json.statusBar.enabled` | `true` | Show the path at the cursor and the array's item count in the status bar for JSON files. |
+| `multitool.json.maxFileSizeKB` | `10240` | Files larger than this get no count hints or status bar path; the JSON commands still work. |
 
 ## All tools
 

@@ -1,5 +1,6 @@
 /**
- * JSON Path and array counts in the editor: Copy Path at Cursor, Go to Path… and Count Array Items.
+ * JSON Path and array counts in the editor: Copy Path at Cursor, Go to Path… (paths and JSONPath queries)
+ * and Count Array Items.
  * The logic lives in src/core/json (pure, tested); this file is the VS Code glue.
  */
 import * as vscode from 'vscode';
@@ -13,7 +14,10 @@ import {
   parsePath,
   pathAtOffset,
   PATH_STYLES,
+  QuerySyntaxError,
   resolvePath,
+  checkQuery,
+  runQuery,
   type PathSegment,
   type PathStyle,
 } from '../../core/json';
@@ -22,6 +26,8 @@ import { errorType, type RunOutcome } from '../../core/telemetry-format';
 import { trackBug, trackToolRun } from '../../telemetry';
 import { JSON_PATH, PATH_STYLE_SETTING } from './commands';
 import { registerArrayCountHints } from './hints';
+import { registerJsonStatusBar } from './statusBar';
+import { registerQueryMatches, type QueryMatches } from './query';
 
 const JSON_LANGUAGES = new Set(['json', 'jsonc']);
 const HIGHLIGHT_MS = 1500;
@@ -130,7 +136,18 @@ class Flash implements vscode.Disposable {
   }
 }
 
-async function goToPath(flash: Flash): Promise<void> {
+/** Simple path or JSONPath query? Throws a ToolError for neither. */
+function readTarget(input: string): { kind: 'path'; segments: PathSegment[] } | { kind: 'query'; query: string } {
+  try {
+    return { kind: 'path', segments: parsePath(input) };
+  } catch (err) {
+    if (!(err instanceof QuerySyntaxError)) throw err;
+    checkQuery(input);
+    return { kind: 'query', query: input.trim() };
+  }
+}
+
+async function goToPath(flash: Flash, matches: QueryMatches): Promise<void> {
   const title = 'JSON Go to Path…';
   const target = jsonEditor(title);
   if (!target) return;
@@ -140,11 +157,12 @@ async function goToPath(flash: Flash): Promise<void> {
   const input = await vscode.window.showInputBox({
     title: 'JSON Go to Path',
     value: formatPath(current, style),
-    prompt: 'A path like $.users[3].name, users[3].name or /users/3/name. $ is the whole document.',
+    prompt:
+      'A path like $.users[3].name, users[3].name or /users/3/name, or a JSONPath query like $..price or $.items[?(@.qty > 1)]. $ is the whole document.',
     placeHolder: '$.users[3].name',
     validateInput: (value) => {
       try {
-        parsePath(value);
+        readTarget(value);
         return undefined;
       } catch (err) {
         return err instanceof Error ? err.message : String(err);
@@ -153,10 +171,25 @@ async function goToPath(flash: Flash): Promise<void> {
   });
   if (input === undefined) return;
 
+  const parsed = readTarget(input);
+  matches.clear();
+  if (parsed.kind === 'query') {
+    await tracked(JSON_PATH.goToPath, 'query', 1, () => {
+      const result = runQuery(editor.document.getText(), parsed.query);
+      if (result.total === 0) {
+        void vscode.window.showWarningMessage(`Multitool ${title}: nothing matches ${parsed.query}.`);
+        return 'inputError';
+      }
+      matches.show(editor, parsed.query, result);
+      return 'ok';
+    });
+    return;
+  }
+
   await tracked(JSON_PATH.goToPath, 'select', 1, () => {
     // The document may have changed while the input box was open.
     const now = editor.document.getText();
-    const segments = parsePath(input);
+    const segments = parsed.segments;
     const result = resolvePath(now, segments);
     if (!result.found) {
       void vscode.window.showWarningMessage(`Multitool ${title}: no value at ${describePath(segments)} (${result.reason}).`);
@@ -217,11 +250,13 @@ function command(title: string, run: () => Promise<void>): () => Promise<void> {
 
 export function registerJsonPath(context: vscode.ExtensionContext): void {
   registerArrayCountHints(context);
+  registerJsonStatusBar(context);
+  const matches = registerQueryMatches(context);
   const flash = new Flash();
   context.subscriptions.push(
     flash,
     vscode.commands.registerCommand(JSON_PATH.copyPath, command('JSON Copy Path at Cursor', copyPath)),
-    vscode.commands.registerCommand(JSON_PATH.goToPath, command('JSON Go to Path…', () => goToPath(flash))),
+    vscode.commands.registerCommand(JSON_PATH.goToPath, command('JSON Go to Path…', () => goToPath(flash, matches))),
     vscode.commands.registerCommand(JSON_PATH.countArrayItems, command('JSON Count Array Items', countArrayItems)),
   );
 }

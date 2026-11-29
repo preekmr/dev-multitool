@@ -65,7 +65,7 @@ describe('registry', () => {
     for (const f of features) {
       for (const c of f.commands) {
         expect(ids.has(c.command)).toBe(true);
-        expect(menus.commandPalette).toContainEqual({ command: c.command, when: 'editorIsOpen' });
+        expect(menus.commandPalette).toContainEqual({ command: c.command, when: c.when ?? 'editorIsOpen' });
         if (c.contextMenu) expect(menus['multitool.context.json']).toContainEqual(expect.objectContaining({ command: c.command }));
       }
     }
@@ -73,6 +73,20 @@ describe('registry', () => {
     expect(configuration.properties['multitool.json.arrayCountHints.enabled']).toMatchObject({ default: true });
     expect(configuration.properties['multitool.json.arrayCountHints.minItems']).toMatchObject({ default: 2 });
     expect(configuration.properties['multitool.json.maxFileSizeKB']).toMatchObject({ default: 10240 });
+    expect(configuration.properties['multitool.json.statusBar.enabled']).toMatchObject({ default: true });
+  });
+
+  it('query match commands only show while matches are highlighted, with F3 / Shift+F3 / Escape', () => {
+    const { menus, keybindings } = buildContributes(tools);
+    const when = 'editorTextFocus && multitool.json.queryActive && !findWidgetVisible';
+    for (const [command, key] of [
+      ['multitool.json.nextMatch', 'f3'],
+      ['multitool.json.previousMatch', 'shift+f3'],
+      ['multitool.json.clearMatches', 'escape'],
+    ]) {
+      expect(menus.commandPalette).toContainEqual({ command, when: 'multitool.json.queryActive' });
+      expect(keybindings).toContainEqual({ command, key, mac: key, when });
+    }
   });
 
   it('package.json activation events match the features (run "npm run sync" if this fails)', () => {

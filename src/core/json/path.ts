@@ -57,12 +57,21 @@ export function describePath(segments: readonly PathSegment[], style: PathStyle 
   return text === '' ? '(document root)' : text;
 }
 
-const QUERY_HINT = 'Queries are not supported yet. Use a simple path like $.users[3].name, users[3].name or /users/3/name.';
+/**
+ * Thrown by `parsePath` for query syntax (`..`, `*`, filters, slices, unions), so a caller can run
+ * the text as a JSONPath query instead (see `runQuery`).
+ */
+export class QuerySyntaxError extends ToolError {
+  constructor() {
+    super('This is a JSONPath query, not a simple path like $.users[3].name, users[3].name or /users/3/name.');
+    this.name = 'QuerySyntaxError';
+  }
+}
 
 /**
  * Reads a simple path in any of the three styles:
  * `$`, `$.a.b`, `$['a-b']`, `$["a"][0]`, `a.b[0]`, `[0].a`, `/a/0`, and the empty string for the root.
- * Query syntax (`..`, `*`, filters) is rejected with a clear message.
+ * Query syntax (`..`, `*`, filters, slices, unions) throws `QuerySyntaxError`.
  */
 export function parsePath(input: string): PathSegment[] {
   const text = input.trim();
@@ -92,9 +101,9 @@ export function parsePath(input: string): PathSegment[] {
   while (i < text.length) {
     const c = text[i];
     if (c === '.') {
-      if (text[i + 1] === '.') throw new ToolError(QUERY_HINT);
+      if (text[i + 1] === '.') throw new QuerySyntaxError();
       i++;
-      if (text[i] === '*') throw new ToolError(QUERY_HINT);
+      if (text[i] === '*') throw new QuerySyntaxError();
       const key = readName();
       if (key === '') fail('expected a key after "."');
       if (/\s/.test(key)) fail(`key "${key}" has a space; write it as ['${key}']`);
@@ -112,7 +121,7 @@ export function parsePath(input: string): PathSegment[] {
         const inner = text.slice(start, i).trim();
         if (i >= text.length) fail('missing "]"');
         if (inner === '*' || inner.startsWith('?') || inner.includes(':') || inner.includes(',')) {
-          throw new ToolError(QUERY_HINT);
+          throw new QuerySyntaxError();
         }
         if (!/^\d+$/.test(inner)) {
           i = start;
