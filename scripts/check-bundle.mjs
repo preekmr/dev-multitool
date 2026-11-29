@@ -17,12 +17,14 @@ const stub = (name) =>
     get: (_t, prop) => (prop === 'then' ? undefined : prop === Symbol.toPrimitive ? () => name : stub(`${name}.${String(prop)}`)),
     apply: () => stub(`${name}()`),
     construct: () => stub(`new ${name}`),
+    set: () => true, // e.g. statusBarItem.name = '…'
   });
 // The bundle copies the module's own properties at load time, so name the API members it uses.
 const API = [
   'window', 'workspace', 'env', 'languages', 'extensions', 'Uri', 'Range', 'Position', 'Selection',
   'EndOfLine', 'ViewColumn', 'QuickPickItemKind', 'TextEditorRevealType', 'TabInputText', 'ExtensionMode',
   'ThemeIcon', 'ThemeColor', 'EventEmitter', 'TreeItem', 'TreeItemCollapsibleState', 'MarkdownString', 'Disposable',
+  'StatusBarAlignment', 'OverviewRulerLane', 'InlayHint',
 ];
 const vscode = {
   ...Object.fromEntries(API.map((name) => [name, stub(`vscode.${name}`)])),

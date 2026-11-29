@@ -7,7 +7,7 @@
     "color": "#3B3F9E",
     "theme": "dark"
   },
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "preekmr",
   "license": "MIT",
   "repository": {
@@ -32,7 +32,10 @@
     "developer tools"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:jsonc"
+  ],
   "contributes": {
     "commands": [
       {
@@ -311,6 +314,36 @@
         "command": "multitool.jsonDiff.reveal",
         "title": "Show Change in Diff",
         "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.copyPath",
+        "title": "JSON Copy Path at Cursor",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.goToPath",
+        "title": "JSON Go to Path…",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.countArrayItems",
+        "title": "JSON Count Array Items",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.nextMatch",
+        "title": "JSON Next Query Match",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.previousMatch",
+        "title": "JSON Previous Query Match",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.json.clearMatches",
+        "title": "JSON Clear Query Matches",
+        "category": "Multitool"
       }
     ],
     "submenus": [
@@ -580,6 +613,30 @@
         {
           "command": "multitool.jsonDiff.clear",
           "when": "multitool.jsonDiff.hasResult"
+        },
+        {
+          "command": "multitool.json.copyPath",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "multitool.json.goToPath",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "multitool.json.countArrayItems",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "multitool.json.nextMatch",
+          "when": "multitool.json.queryActive"
+        },
+        {
+          "command": "multitool.json.previousMatch",
+          "when": "multitool.json.queryActive"
+        },
+        {
+          "command": "multitool.json.clearMatches",
+          "when": "multitool.json.queryActive"
         }
       ],
       "explorer/context": [
@@ -709,6 +766,18 @@
         {
           "command": "multitool.jsonCompare.compareWith",
           "group": "2_compare@1"
+        },
+        {
+          "command": "multitool.json.copyPath",
+          "group": "3_jsonPath@1"
+        },
+        {
+          "command": "multitool.json.goToPath",
+          "group": "3_jsonPath@2"
+        },
+        {
+          "command": "multitool.json.countArrayItems",
+          "group": "3_jsonPath@3"
         }
       ],
       "multitool.context.xml": [
@@ -902,6 +971,24 @@
         "key": "ctrl+alt+shift+d",
         "mac": "cmd+alt+shift+d",
         "when": "editorTextFocus"
+      },
+      {
+        "command": "multitool.json.nextMatch",
+        "key": "f3",
+        "mac": "f3",
+        "when": "editorTextFocus && multitool.json.queryActive && !findWidgetVisible"
+      },
+      {
+        "command": "multitool.json.previousMatch",
+        "key": "shift+f3",
+        "mac": "shift+f3",
+        "when": "editorTextFocus && multitool.json.queryActive && !findWidgetVisible"
+      },
+      {
+        "command": "multitool.json.clearMatches",
+        "key": "escape",
+        "mac": "escape",
+        "when": "editorTextFocus && multitool.json.queryActive && !findWidgetVisible"
       }
     ],
     "configuration": {
@@ -924,6 +1011,43 @@
           "type": "boolean",
           "default": true,
           "markdownDescription": "JSON Compare: sort object keys on both sides, so key order never shows as a difference. Turn off to see key-order changes in the side-by-side diff."
+        },
+        "multitool.json.pathStyle": {
+          "type": "string",
+          "enum": [
+            "jsonpath",
+            "pointer",
+            "js"
+          ],
+          "default": "jsonpath",
+          "markdownEnumDescriptions": [
+            "JSONPath: `$.users[3].name`, keys that are not identifiers in quotes: `$['a-b']`",
+            "JSON Pointer (RFC 6901): `/users/3/name`",
+            "JavaScript: `users[3].name`"
+          ],
+          "markdownDescription": "How **JSON Copy Path at Cursor** and **JSON Go to Path…** write paths. **Go to Path…** reads all three styles."
+        },
+        "multitool.json.arrayCountHints.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When you fold an array or object in a JSON or JSON with comments file, show how many items (`12 items`) or keys (`5 keys`) it holds, right after its `[` or `{`. Hints also follow `#editor.inlayHints.enabled#`."
+        },
+        "multitool.json.arrayCountHints.minItems": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 0,
+          "markdownDescription": "Only show the count on folded arrays and objects with at least this many items or keys."
+        },
+        "multitool.json.statusBar.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "In JSON and JSON with comments files, show the path at the cursor (click to copy) and the item count of the array around it in the status bar."
+        },
+        "multitool.json.maxFileSizeKB": {
+          "type": "integer",
+          "default": 10240,
+          "minimum": 0,
+          "markdownDescription": "Files larger than this (in KB) get no count hints and no status bar path, so big files stay fast. The JSON commands still work on them."
         }
       }
     },
@@ -966,6 +1090,7 @@
   "dependencies": {
     "fast-xml-parser": "^5.12.0",
     "jsonc-parser": "^3.3.1",
+    "jsonpath-plus": "11.3.0",
     "xml-formatter": "^3.7.0",
     "yaml": "^2.9.1"
   },
