@@ -11,8 +11,16 @@ export const JSON_PATH = {
   countArrayItems: 'multitool.json.countArrayItems',
 } as const;
 
-/** Setting key without the `multitool.` section. */
+/** Setting keys without the `multitool.` section. */
 export const PATH_STYLE_SETTING = 'json.pathStyle';
+export const HINTS_ENABLED_SETTING = 'json.arrayCountHints.enabled';
+export const HINTS_MIN_ITEMS_SETTING = 'json.arrayCountHints.minItems';
+export const MAX_FILE_SIZE_SETTING = 'json.maxFileSizeKB';
+
+export const HINT_DEFAULTS = { enabled: true, minItems: 2, maxFileSizeKB: 2048 } as const;
+
+/** Languages that get inline hints. Commands also work in any other tab whose text is JSON. */
+export const HINT_LANGUAGES = ['json', 'jsonc'] as const;
 
 export const jsonPathFeature = defineFeature({
   id: 'jsonPath',
@@ -53,5 +61,25 @@ export const jsonPathFeature = defineFeature({
       markdownDescription:
         'How **JSON Copy Path at Cursor** and **JSON Go to Path…** write paths. **Go to Path…** reads all three styles.',
     },
+    [`multitool.${HINTS_ENABLED_SETTING}`]: {
+      type: 'boolean',
+      default: HINT_DEFAULTS.enabled,
+      markdownDescription:
+        'Show how many items each array holds, right after its `[`, in JSON and JSON with comments files. Hints also follow `#editor.inlayHints.enabled#`.',
+    },
+    [`multitool.${HINTS_MIN_ITEMS_SETTING}`]: {
+      type: 'integer',
+      default: HINT_DEFAULTS.minItems,
+      minimum: 0,
+      markdownDescription: 'Only show the array count hint for arrays with at least this many items.',
+    },
+    [`multitool.${MAX_FILE_SIZE_SETTING}`]: {
+      type: 'integer',
+      default: HINT_DEFAULTS.maxFileSizeKB,
+      minimum: 0,
+      markdownDescription:
+        'Files larger than this (in KB) get no array count hints, so big files stay fast. The JSON commands still work on them.',
+    },
   },
+  activationEvents: HINT_LANGUAGES.map((l) => `onLanguage:${l}`),
 });

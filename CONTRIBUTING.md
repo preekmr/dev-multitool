@@ -30,7 +30,7 @@ src/
   features/
     index.ts      # the feature registry: editor commands that aren't tools (need the cursor or editor UI)
     feature.ts    # the Feature contract; `npm run sync` writes each feature's commands, menus and settings
-    json/         # JSON Copy Path at Cursor, Go to Path…, Count Array Items
+    json/         # JSON Copy Path at Cursor, Go to Path…, Count Array Items, inline array count hints
   extension.ts    # registers one command per tool + the picker commands
   telemetry.ts    # anonymous PostHog telemetry via vscode.TelemetryLogger (off unless POSTHOG_KEY is set at build)
 scripts/

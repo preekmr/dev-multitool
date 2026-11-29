@@ -28,6 +28,17 @@ const s = vi.hoisted(() => ({
   config: {} as Record<string, unknown>,
   runs: [] as Record<string, unknown>[],
   bugs: [] as unknown[],
+  hints: undefined as
+    | undefined
+    | {
+        selector: unknown;
+        provider: {
+          provideInlayHints(doc: unknown, range: unknown): { position: { line: number; character: number }; label: string; paddingRight?: boolean }[];
+          onDidChangeInlayHints(listener: () => void): unknown;
+        };
+      },
+  onConfig: undefined as undefined | ((e: { affectsConfiguration(s: string): boolean }) => void),
+  hintRefreshes: 0,
 }));
 
 vi.mock('../src/telemetry', () => ({
@@ -62,10 +73,37 @@ vi.mock('vscode', () => {
       super(anchor.compareTo(active) <= 0 ? anchor : active, anchor.compareTo(active) <= 0 ? active : anchor);
     }
   }
+  class EventEmitter {
+    listeners: (() => void)[] = [];
+    event = (l: () => void) => {
+      this.listeners.push(l);
+      return { dispose() {} };
+    };
+    fire() {
+      this.listeners.forEach((l) => l());
+    }
+    dispose() {}
+  }
+  class InlayHint {
+    paddingRight?: boolean;
+    constructor(
+      public position: Position,
+      public label: string,
+    ) {}
+  }
   return {
     Position,
     Range,
     Selection,
+    EventEmitter,
+    InlayHint,
+    languages: {
+      registerInlayHintsProvider: (selector: unknown, provider: NonNullable<typeof s.hints>['provider']) => {
+        s.hints = { selector, provider };
+        provider.onDidChangeInlayHints(() => s.hintRefreshes++);
+        return { dispose() {} };
+      },
+    },
     ThemeColor: class {
       constructor(public id: string) {}
     },
@@ -92,6 +130,11 @@ vi.mock('vscode', () => {
     },
     workspace: {
       getConfiguration: () => ({ get: (k: string, d: unknown) => (k in s.config ? s.config[k] : d) }),
+      onDidChangeConfiguration: (l: typeof s.onConfig) => {
+        s.onConfig = l;
+        return { dispose() {} };
+      },
+      onDidCloseTextDocument: () => ({ dispose() {} }),
     },
     commands: {
       registerCommand: (id: string, fn: (...args: unknown[]) => unknown) => {
@@ -174,6 +217,9 @@ beforeEach(() => {
     config: {},
     runs: [],
     bugs: [],
+    hints: undefined,
+    onConfig: undefined,
+    hintRefreshes: 0,
   });
   registerJsonPath({ subscriptions: [] } as unknown as vscode.ExtensionContext);
 });
@@ -312,5 +358,87 @@ describe('JSON Count Array Items', () => {
     await cmd(JSON_PATH.countArrayItems);
     expect(s.warnings).toEqual(['Multitool JSON Count Array Items: the cursor is not inside an array.']);
     expect(s.infos).toEqual([]);
+  });
+});
+
+/** A fake TextDocument for the hints provider. */
+function hintDoc(text: string, version = 1) {
+  const lineStarts = [0];
+  for (let i = 0; i < text.length; i++) if (text[i] === '\n') lineStarts.push(i + 1);
+  const positionAt = (o: number) => {
+    let line = 0;
+    while (line + 1 < lineStarts.length && lineStarts[line + 1] <= o) line++;
+    return new vscode.Position(line, o - lineStarts[line]);
+  };
+  return {
+    uri: { toString: () => 'file:/ws/a.json' },
+    version,
+    lineCount: lineStarts.length,
+    getText: vi.fn(() => text),
+    lineAt: (line: number) => ({ range: { end: positionAt(line + 1 < lineStarts.length ? lineStarts[line + 1] - 1 : text.length) } }),
+    offsetAt: (p: vscode.Position) =>
+      p.line >= lineStarts.length ? text.length : Math.min(lineStarts[p.line] + p.character, text.length),
+    positionAt,
+  };
+}
+const everything = new vscode.Range(new vscode.Position(0, 0), new vscode.Position(10_000, 0));
+const hintsFor = (doc: ReturnType<typeof hintDoc>, range: unknown = everything) =>
+  s.hints!.provider.provideInlayHints(doc, range).map((h) => `${h.position.line}:${h.position.character} ${h.label}`);
+
+describe('inline array count hints', () => {
+  const text = '{\n  "users": [{"tags": ["a", "b", "c"]}, {}],\n  "one": [1],\n  "none": []\n}';
+
+  it('registers for JSON and JSONC', () => {
+    expect(s.hints!.selector).toEqual([{ language: 'json' }, { language: 'jsonc' }]);
+  });
+
+  it('shows "N items" after each [ of arrays with 2 or more items by default', () => {
+    expect(hintsFor(hintDoc(text))).toEqual(['1:12 2 items', '1:22 3 items']);
+    const [first] = s.hints!.provider.provideInlayHints(hintDoc(text), everything);
+    expect(first.paddingRight).toBe(true);
+  });
+
+  it('follows the minItems and enabled settings', () => {
+    s.config['json.arrayCountHints.minItems'] = 0;
+    expect(hintsFor(hintDoc(text))).toEqual(['1:12 2 items', '1:22 3 items', '2:10 1 item', '3:11 0 items']);
+    s.config['json.arrayCountHints.minItems'] = -3; // invalid: back to the default
+    expect(hintsFor(hintDoc(text))).toHaveLength(2);
+    s.config['json.arrayCountHints.enabled'] = false;
+    expect(hintsFor(hintDoc(text))).toEqual([]);
+  });
+
+  it('only for the visible range', () => {
+    const range = new vscode.Range(new vscode.Position(1, 20), new vscode.Position(3, 0));
+    expect(hintsFor(hintDoc(text), range)).toEqual(['1:22 3 items']);
+  });
+
+  it('skips files over maxFileSizeKB', () => {
+    s.config['json.maxFileSizeKB'] = 0;
+    expect(hintsFor(hintDoc(text))).toEqual([]);
+    const big = '[' + Array.from({ length: 600 }, (_, i) => i).join(', ') + ']';
+    s.config['json.maxFileSizeKB'] = 1;
+    expect(hintsFor(hintDoc(big))).toEqual([]);
+    s.config['json.maxFileSizeKB'] = 4;
+    expect(hintsFor(hintDoc(big))).toEqual(['0:1 600 items']);
+  });
+
+  it('parses once per document version', () => {
+    const doc = hintDoc(text, 7);
+    hintsFor(doc);
+    hintsFor(doc, new vscode.Range(new vscode.Position(1, 0), new vscode.Position(2, 0)));
+    expect(doc.getText).toHaveBeenCalledTimes(1);
+    const edited = hintDoc('[1, 2, 3, 4]', 8);
+    expect(hintsFor(edited)).toEqual(['0:1 4 items']);
+  });
+
+  it('works on JSONC and half-written JSON', () => {
+    expect(hintsFor(hintDoc('{\n  // c\n  "a": [1, 2, 3,],\n}'))).toEqual(['2:8 3 items']);
+    expect(hintsFor(hintDoc('{"a": [1, 2, [3, ', 2))).toEqual(['0:7 3 items']);
+  });
+
+  it('redraws when a multitool.json setting changes', () => {
+    s.onConfig!({ affectsConfiguration: (k) => k === 'multitool.json' });
+    s.onConfig!({ affectsConfiguration: () => false });
+    expect(s.hintRefreshes).toBe(1);
   });
 });

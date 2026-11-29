@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   arrayInfoAt,
   collectArrays,
+  countHints,
+  itemsLabel,
   describePath,
   formatPath,
   isJson,
@@ -268,6 +270,32 @@ describe('collectArrays', () => {
     ]);
     expect(collectArrays('')).toEqual([]);
     expect(collectArrays('[1, 2')).toEqual([{ openBracketOffset: 0, count: 2 }]);
+  });
+});
+
+describe('countHints', () => {
+  const text = '{"a": [1, 2, 3], "b": [], "c": [1], "d": [[1, 2], [3]]}';
+  const arrays = collectArrays(text);
+  const labels = (hints: { offset: number; label: string }[]) => hints.map((h) => `${text.slice(h.offset - 1, h.offset)}${h.label}`);
+
+  it('labels arrays with at least minItems items, right after the bracket', () => {
+    const hints = countHints(arrays, 2);
+    expect(hints.map((h) => h.offset)).toEqual([text.indexOf('[1, 2, 3]') + 1, text.indexOf('[[') + 1, text.indexOf('[1, 2]') + 1]);
+    expect(labels(hints)).toEqual(['[3 items', '[2 items', '[2 items']);
+    expect(countHints(arrays, 0).map((h) => h.label)).toEqual(['3 items', '0 items', '1 item', '2 items', '2 items', '1 item']);
+    expect(countHints(arrays, 10)).toEqual([]);
+  });
+
+  it('only for brackets inside the requested range', () => {
+    const from = text.indexOf('"d"');
+    expect(countHints(arrays, 1, from, text.length).map((h) => h.label)).toEqual(['2 items', '2 items', '1 item']);
+    expect(countHints(arrays, 1, 0, text.indexOf('[1, 2, 3]'))).toHaveLength(1);
+  });
+
+  it('itemsLabel', () => {
+    expect(itemsLabel(0)).toBe('0 items');
+    expect(itemsLabel(1)).toBe('1 item');
+    expect(itemsLabel(12)).toBe('12 items');
   });
 });
 

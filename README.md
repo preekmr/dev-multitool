@@ -70,7 +70,7 @@ Good to know:
 
 ## JSON Path and array counts
 
-Three commands for finding your way around a JSON file. They work in JSON and JSON with comments, in a
+Three commands and inline counts for finding your way around a JSON file. They work in JSON and JSON with comments, in a
 half-written file, and in any other tab whose text is valid JSON. Find them in the Command Palette, the editor's
 right-click menu → Multitool → JSON, or `Multitool: Run Tool…`.
 
@@ -82,6 +82,11 @@ right-click menu → Multitool → JSON, or `Multitool: Run Tool…`.
   If nothing is there it tells you where the path stops matching, e.g. `$.users is an array with 2 items`.
 - **Multitool: JSON Count Array Items** shows how many items the array at the cursor holds (the closest one
   around the cursor, or the array of the key you're on), with a **Copy** button.
+
+**Inline counts:** in JSON and JSON with comments files, every array with 2 or more items shows a faded
+`12 items` label right after its `[`. Change the threshold with `multitool.json.arrayCountHints.minItems`, or turn the
+hints off with `multitool.json.arrayCountHints.enabled`. Files over 2 MB get no hints, so big files stay fast
+(`multitool.json.maxFileSizeKB`). The hints are VS Code inlay hints, so `editor.inlayHints.enabled` also applies.
 
 Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3].name`) to copy paths in another
 style. Keys that aren't plain identifiers are quoted: `$['a-b']`. With duplicate keys, Go to Path picks the last
@@ -109,6 +114,9 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | `multitool.contextMenu.enabled` | `true` | Show the Multitool submenu in the editor right-click menu. |
 | `multitool.jsonCompare.sortKeys` | `true` | JSON Compare: sort keys on both sides so key order never shows as a difference. |
 | `multitool.json.pathStyle` | `"jsonpath"` | How JSON Copy Path at Cursor writes paths: `"jsonpath"` (`$.a[0]`), `"pointer"` (`/a/0`) or `"js"` (`a[0]`). |
+| `multitool.json.arrayCountHints.enabled` | `true` | Show the item count after each `[` in JSON files. |
+| `multitool.json.arrayCountHints.minItems` | `2` | Only show the count for arrays with at least this many items. |
+| `multitool.json.maxFileSizeKB` | `2048` | Files larger than this get no count hints; the JSON commands still work. |
 
 ## All tools
 

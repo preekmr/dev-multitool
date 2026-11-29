@@ -11,7 +11,7 @@ import { commandId } from '../src/core/tool';
 import { features } from '../src/features';
 import { validateFeatures } from '../src/features/feature';
 import { COMPARE_COMMANDS } from '../src/compare/commands';
-import { buildContributes, buildToolTable, META_COMMANDS } from './manifest';
+import { buildActivationEvents, buildContributes, buildToolTable, META_COMMANDS } from './manifest';
 
 const root = resolve(__dirname, '..');
 const check = process.argv.includes('--check');
@@ -41,6 +41,7 @@ function update(file: string, next: string) {
 // package.json
 const pkgPath = resolve(root, 'package.json');
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
+pkg.activationEvents = buildActivationEvents(features);
 pkg.contributes = buildContributes(tools);
 update('package.json', JSON.stringify(pkg, null, 2) + '\n');
 

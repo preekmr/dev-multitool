@@ -34,6 +34,11 @@ export interface Feature {
   commands: readonly FeatureCommand[];
   /** Settings by full key, e.g. `multitool.json.pathStyle`. */
   settings?: Readonly<Record<string, SettingSchema>>;
+  /**
+   * Extra activation events, e.g. `onLanguage:json` for passive UI such as inlay hints.
+   * Commands need none: VS Code activates the extension when one runs.
+   */
+  activationEvents?: readonly string[];
 }
 
 export function defineFeature(feature: Feature): Feature {

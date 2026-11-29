@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { tools } from '../src/tools';
 import { validateTools } from '../src/core/validate';
-import { buildContributes } from '../scripts/manifest';
+import { buildActivationEvents, buildContributes } from '../scripts/manifest';
 import { COMPARE_COMMANDS } from '../src/compare/commands';
 import { features } from '../src/features';
 import { validateFeatures } from '../src/features/feature';
@@ -70,6 +70,14 @@ describe('registry', () => {
       }
     }
     expect(configuration.properties['multitool.json.pathStyle']).toMatchObject({ default: 'jsonpath' });
+    expect(configuration.properties['multitool.json.arrayCountHints.enabled']).toMatchObject({ default: true });
+    expect(configuration.properties['multitool.json.arrayCountHints.minItems']).toMatchObject({ default: 2 });
+  });
+
+  it('package.json activation events match the features (run "npm run sync" if this fails)', () => {
+    const pkg = JSON.parse(readFileSync(resolve(__dirname, '..', 'package.json'), 'utf8'));
+    expect(pkg.activationEvents).toEqual(buildActivationEvents());
+    expect(pkg.activationEvents).toEqual(['onLanguage:json', 'onLanguage:jsonc']);
   });
 
   it('validateFeatures catches clashes and bad ids', () => {

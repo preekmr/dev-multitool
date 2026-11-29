@@ -9,6 +9,7 @@ import {
   describePath,
   formatPath,
   isJson,
+  itemsLabel,
   parsePath,
   pathAtOffset,
   PATH_STYLES,
@@ -20,6 +21,7 @@ import { ToolError } from '../../core/tool';
 import { errorType, type RunOutcome } from '../../core/telemetry-format';
 import { trackBug, trackToolRun } from '../../telemetry';
 import { JSON_PATH, PATH_STYLE_SETTING } from './commands';
+import { registerArrayCountHints } from './hints';
 
 const JSON_LANGUAGES = new Set(['json', 'jsonc']);
 const HIGHLIGHT_MS = 1500;
@@ -186,7 +188,7 @@ async function countArrayItems(): Promise<void> {
       const info = arrayInfoAt(text, editor.document.offsetAt(s.isEmpty ? s.active : s.start));
       if (!info) continue;
       counts.push(info.count);
-      lines.push(`${info.count} ${info.count === 1 ? 'item' : 'items'} in ${describePath(info.path, style)}`);
+      lines.push(`${itemsLabel(info.count)} in ${describePath(info.path, style)}`);
     }
     if (counts.length === 0) {
       const where = selections.length > 1 ? 'no cursor is' : 'the cursor is not';
@@ -214,6 +216,7 @@ function command(title: string, run: () => Promise<void>): () => Promise<void> {
 }
 
 export function registerJsonPath(context: vscode.ExtensionContext): void {
+  registerArrayCountHints(context);
   const flash = new Flash();
   context.subscriptions.push(
     flash,

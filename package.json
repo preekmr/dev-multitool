@@ -32,7 +32,10 @@
     "developer tools"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onLanguage:json",
+    "onLanguage:jsonc"
+  ],
   "contributes": {
     "commands": [
       {
@@ -978,6 +981,23 @@
             "JavaScript: `users[3].name`"
           ],
           "markdownDescription": "How **JSON Copy Path at Cursor** and **JSON Go to Path…** write paths. **Go to Path…** reads all three styles."
+        },
+        "multitool.json.arrayCountHints.enabled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show how many items each array holds, right after its `[`, in JSON and JSON with comments files. Hints also follow `#editor.inlayHints.enabled#`."
+        },
+        "multitool.json.arrayCountHints.minItems": {
+          "type": "integer",
+          "default": 2,
+          "minimum": 0,
+          "markdownDescription": "Only show the array count hint for arrays with at least this many items."
+        },
+        "multitool.json.maxFileSizeKB": {
+          "type": "integer",
+          "default": 2048,
+          "minimum": 0,
+          "markdownDescription": "Files larger than this (in KB) get no array count hints, so big files stay fast. The JSON commands still work on them."
         }
       }
     },

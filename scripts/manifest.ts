@@ -146,6 +146,11 @@ export function buildContributes(tools: readonly Tool[], features: readonly Feat
   return { commands, submenus, menus, keybindings, configuration, viewsContainers, views, viewsWelcome };
 }
 
+/** Activation events the features need (commands activate the extension on their own). */
+export function buildActivationEvents(features: readonly Feature[] = allFeatures): string[] {
+  return [...new Set(features.flatMap((f) => f.activationEvents ?? []))];
+}
+
 export function buildToolTable(tools: readonly Tool[]): string {
   const rows = tools.map(
     (t) => `| ${displayTitle(t)} | \`${commandId(t)}\` | ${(t.description ?? '').replace(/\|/g, '\\|')} |`,
