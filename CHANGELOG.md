@@ -2,6 +2,11 @@
 
 All notable changes to Dev Multitool are listed here.
 
+## 0.5.1 — 2026-11-30
+
+- README and Marketplace page: a short GIF, recorded in real VS Code, shows the main tools at work.
+  No code changes.
+
 ## 0.5.0 — 2026-11-30
 
 - **Private by design:** nothing leaves your machine unless you choose to share it.
