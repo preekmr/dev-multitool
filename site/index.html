@@ -142,6 +142,11 @@ h1{font-weight:700;font-size:clamp(40px,5.5vw,64px);line-height:1.04;letter-spac
 .demo pre.in{color:var(--soft);word-break:break-all}
 .demo pre.res{min-height:120px}
 
+.video{padding-top:96px}
+.video .head{margin-inline:auto;text-align:center;align-items:center}
+.video .demo{max-width:960px;margin:0 auto}
+.video .demo img{display:block;width:100%;height:auto;background:var(--bg)}
+
 /* strip */
 .strip{border-block:1px solid var(--line);background:var(--bg2)}
 .strip ul{list-style:none;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 36px;padding-block:22px;font-size:15px;color:var(--dim)}
@@ -282,6 +287,20 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
       <li><strong>Gitpod</strong></li>
       <li>and any editor on Open VSX</li>
     </ul>
+  </section>
+
+  <section class="wrap video" aria-labelledby="video-title">
+    <div class="head">
+      <h2 id="video-title">See it in a real VS Code.</h2>
+      <p>Format JSON, query it with JSONPath, decode Base64 and JWTs, convert case, insert UUIDs, hash and compare, all from the Command Palette.</p>
+    </div>
+    <figure class="demo">
+      <div class="demo-bar" aria-hidden="true"><span class="dot"></span><span class="dot"></span><span class="dot"></span>Dev Multitool in VS Code</div>
+      <picture>
+        <source srcset="/hero-demo-poster.png" media="(prefers-reduced-motion: reduce)">
+        <img src="/hero-demo.gif" width="960" height="603" loading="lazy" decoding="async" alt="Dev Multitool in VS Code: formatting minified JSON, the JSON path in the status bar, a JSONPath query highlighting every price, folded arrays showing their size, Base64 decoding four selections at once, converting case, inserting UUIDs, hashing, comparing two JSON files and decoding a JWT.">
+      </picture>
+    </figure>
   </section>
 
   <section class="wrap block" aria-labelledby="why-title">
