@@ -1,0 +1,48 @@
+{
+  "workbench.colorTheme": "Dark Modern",
+  "workbench.startupEditor": "none",
+  "workbench.tips.enabled": false,
+  "workbench.activityBar.location": "hidden",
+  "workbench.layoutControl.enabled": false,
+  "workbench.editor.enablePreview": false,
+  "window.commandCenter": false,
+  "window.zoomLevel": 2,
+  "window.restoreWindows": "none",
+  "window.titleBarStyle": "custom",
+  "editor.fontFamily": "'DejaVu Sans Mono', monospace",
+  "editor.fontSize": 14,
+  "editor.lineHeight": 20,
+  "editor.minimap.enabled": false,
+  "editor.cursorBlinking": "solid",
+  "editor.renderWhitespace": "none",
+  "editor.stickyScroll.enabled": false,
+  "editor.guides.indentation": false,
+  "editor.occurrencesHighlight": "off",
+  "editor.hover.enabled": "off",
+  "editor.lightbulb.enabled": "off",
+  "editor.inlayHints.enabled": "on",
+  "breadcrumbs.enabled": false,
+  "telemetry.telemetryLevel": "off",
+  "update.mode": "none",
+  "extensions.autoCheckUpdates": false,
+  "extensions.ignoreRecommendations": true,
+  "security.workspace.trust.enabled": false,
+  "git.enabled": false,
+  "chat.disableAIFeatures": true,
+  "chat.commandCenter.enabled": false,
+  "workbench.secondarySideBar.defaultVisibility": "hidden",
+  "files.autoSave": "off",
+  "github.copilot.enable": {
+    "*": false
+  },
+  "accessibility.signals.lineHasError": {
+    "sound": "off"
+  },
+  "editor.accessibilitySupport": "off",
+  "explorer.compactFolders": false,
+  "files.hotExit": "off",
+  "window.confirmBeforeClose": "never",
+  "[plaintext]": {
+    "editor.wordWrap": "on"
+  }
+}

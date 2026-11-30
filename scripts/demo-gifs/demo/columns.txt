@@ -1,0 +1,5 @@
+user_first_name
+order_created_at
+shipping_address_line
+total_price_usd
+is_gift_wrapped

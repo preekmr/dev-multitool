@@ -1,0 +1,16 @@
+{
+  "version": "2.4.0",
+  "service": "orders-api",
+  "port": 8080,
+  "database": {
+    "host": "db.prod.internal",
+    "pool": 20
+  },
+  "features": {
+    "newSearch": true
+  },
+  "regions": [
+    "eu-west",
+    "us-east"
+  ]
+}

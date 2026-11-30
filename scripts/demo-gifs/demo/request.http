@@ -1,0 +1,3 @@
+GET https://api.example.com/orders
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzg0MjEiLCJuYW1lIjoiQW5hIFNpbHZhIiwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzk1OTk2ODAwLCJleHAiOjE3OTYwODMyMDB9.kM3x9cQ2vB7tY1pZr8LwN4eHf6uJ0aSdGq5oTi3XyE0
+Accept: application/json

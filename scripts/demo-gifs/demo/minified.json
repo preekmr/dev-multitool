@@ -1,0 +1,1 @@
+{"id":"A-1002","customer":{"name":"Kenji Sato","city":"Osaka"},"items":[{"title":"Foundation","price":8.25,"qty":1},{"title":"Hyperion","price":11.0,"qty":1}],"paid":false,"shipping":{"method":"express","eta":"2026-12-04"}}

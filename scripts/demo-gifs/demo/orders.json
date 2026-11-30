@@ -1,0 +1,34 @@
+{
+  "store": "Northwind Books",
+  "currency": "USD",
+  "orders": [
+    {
+      "id": "A-1001",
+      "customer": { "name": "Ana Silva", "city": "Lisbon" },
+      "items": [
+        { "title": "Dune", "price": 9.99, "qty": 1 },
+        { "title": "Neuromancer", "price": 7.5, "qty": 2 }
+      ],
+      "paid": true
+    },
+    {
+      "id": "A-1002",
+      "customer": { "name": "Kenji Sato", "city": "Osaka" },
+      "items": [
+        { "title": "Foundation", "price": 8.25, "qty": 1 },
+        { "title": "Hyperion", "price": 11.0, "qty": 1 },
+        { "title": "Snow Crash", "price": 6.75, "qty": 3 }
+      ],
+      "paid": false
+    },
+    {
+      "id": "A-1003",
+      "customer": { "name": "Priya Nair", "city": "Chennai" },
+      "items": [
+        { "title": "The Left Hand of Darkness", "price": 10.5, "qty": 1 }
+      ],
+      "paid": true
+    }
+  ],
+  "tags": ["sci-fi", "classics", "bestsellers", "paperback"]
+}
