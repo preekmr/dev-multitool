@@ -2,6 +2,12 @@
 
 All notable changes to Dev Multitool are listed here.
 
+## Unreleased
+
+- **Telemetry is now opt-in.** Nothing is sent unless you turn on the new setting `multitool.telemetry.enabled`
+  (off by default, also for anyone updating). VS Code's `telemetry.telemetryLevel` still applies on top.
+- README: the intro lists the JSON path features, and a stale line saying queries aren't supported is gone.
+
 ## 0.4.0 — 2026-11-29
 
 - **JSON Path:** **Multitool: JSON Copy Path at Cursor** copies the path of the value under the cursor, e.g.

@@ -76,6 +76,15 @@ describe('registry', () => {
     expect(configuration.properties['multitool.json.statusBar.enabled']).toMatchObject({ default: true });
   });
 
+  it('telemetry is opt-in: off by default and tagged as telemetry', () => {
+    const { configuration } = buildContributes(tools);
+    expect(configuration.properties['multitool.telemetry.enabled']).toMatchObject({
+      type: 'boolean',
+      default: false,
+      tags: ['telemetry', 'usesOnlineServices'],
+    });
+  });
+
   it('query match commands only show while matches are highlighted, with F3 / Shift+F3 / Escape', () => {
     const { menus, keybindings } = buildContributes(tools);
     const when = 'editorTextFocus && multitool.json.queryActive && !findWidgetVisible';

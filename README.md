@@ -129,6 +129,7 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | `multitool.json.arrayCountHints.minItems` | `2` | Only show the count when a folded array or object has at least this many items or keys. |
 | `multitool.json.statusBar.enabled` | `true` | Show the path at the cursor and the array's item count in the status bar for JSON files. |
 | `multitool.json.maxFileSizeKB` | `10240` | Files larger than this get no count hints or status bar path; the JSON commands still work. |
+| `multitool.telemetry.enabled` | `false` | Send anonymous usage and error reports (see [Telemetry](#telemetry)). Off by default. |
 
 ## All tools
 
@@ -191,11 +192,14 @@ verify signatures.
 
 ### Telemetry
 
-To find bugs and see which tools are used, Dev Multitool sends anonymous telemetry to
-[PostHog](https://posthog.com). It follows VS Code's **`telemetry.telemetryLevel`** setting: set it to `off`
-to send nothing, or to `error` to send only error reports.
+Telemetry is **off by default**: Dev Multitool sends nothing unless you turn it on.
 
-What is sent, per tool run:
+If you'd like to help find bugs and see which tools are used, set **`multitool.telemetry.enabled`** to `true`.
+Anonymous reports then go to [PostHog](https://posthog.com). VS Code's **`telemetry.telemetryLevel`** setting
+still applies on top: `off` sends nothing, and `error` sends only error reports. Turning the setting off again
+stops sending at once and drops anything not yet sent.
+
+What is sent, per tool run, once you turn it on:
 
 - the tool id (e.g. `json.format`, or `json.compare` for JSON Compare), how it was started (command, picker,
   repeat last, tab or Explorer right-click), the output mode,
