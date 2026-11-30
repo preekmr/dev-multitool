@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dev Multitool for VS Code — JSON, Base64, JWT &amp; 47 text tools</title>
-<meta name="description" content="Free, open-source VS Code extension to format, convert, encode and decode text in the editor: JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more.">
-<meta name="keywords" content="VS Code extension, JSON formatter, Base64 decode, JWT decoder, URL encode, YAML to JSON, hash, case converter, developer tools, Open VSX">
+<title>Dev Multitool for VS Code — JSON, Base64, JWT &amp; 51 text tools</title>
+<meta name="description" content="Free, open-source VS Code extension to format, convert, encode and decode text in the editor: JSON (with compare and JSONPath), XML, YAML, Base64, URL, JWT, hashes, case conversion and more.">
+<meta name="keywords" content="VS Code extension, JSON formatter, JSONPath, JSON compare, JSON diff, Base64 decode, JWT decoder, URL encode, YAML to JSON, hash, case converter, developer tools, Open VSX">
 <meta name="author" content="preekmr">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#0F1024">
@@ -23,7 +23,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://multitool.preekmr.me/">
 <meta property="og:title" content="Dev Multitool — the pocket knife for text in VS Code">
-<meta property="og:description" content="47 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor, with your text never leaving your machine.">
+<meta property="og:description" content="51 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor, with your text never leaving your machine.">
 <meta property="og:image" content="https://multitool.preekmr.me/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,7 +32,7 @@
 <!-- Twitter / X -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dev Multitool — the pocket knife for text in VS Code">
-<meta name="twitter:description" content="47 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor.">
+<meta name="twitter:description" content="51 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor.">
 <meta name="twitter:image" content="https://multitool.preekmr.me/og-image.png">
 <meta name="twitter:image:alt" content="Dev Multitool: format, convert, encode and decode text without leaving VS Code">
 
@@ -61,7 +61,7 @@
         "https://marketplace.visualstudio.com/items?itemName=preekmr.dev-multitool",
         "https://open-vsx.org/extension/preekmr/dev-multitool"
       ],
-      "featureList": "JSON format, minify, sort keys, validate, escape and convert to YAML; XML format and validate; YAML to JSON; Base64, Base64URL, Hex, URL and HTML entity encode/decode; JWT decode with expiry; MD5, SHA-1, SHA-256, SHA-512 hashes; case conversion; line sorting and de-duplication; Unix/ISO timestamps; UUID v4",
+      "featureList": "JSON format, minify, sort keys, validate, escape and convert to YAML; JSON compare ignoring key order; copy and go to JSON paths, JSONPath queries, array and object counts; XML format and validate; YAML to JSON; Base64, Base64URL, Hex, URL and HTML entity encode/decode; JWT decode with expiry; MD5, SHA-1, SHA-256, SHA-512 hashes; case conversion; line sorting and de-duplication; Unix/ISO timestamps; UUID v4",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": { "@type": "Person", "name": "preekmr", "url": "https://github.com/preekmr" }
     },
@@ -183,13 +183,14 @@ h2{font-weight:700;font-size:clamp(30px,3.6vw,44px);line-height:1.1}
 .code{background:var(--surface);border:1px solid var(--line2);border-radius:14px;overflow:hidden}
 .code .fname{padding:12px 16px;border-bottom:1px solid var(--line2);font:13px var(--mono);color:var(--dim)}
 .code pre{margin:0;padding:20px;font-size:13.5px;line-height:1.7;overflow-x:auto}
+.code .hint{color:var(--dim);font-style:italic}
 
 .privacy{background:var(--surface);border:1px solid var(--line2);border-radius:18px;padding:clamp(28px,4vw,56px);display:flex;flex-wrap:wrap;gap:40px}
 .privacy > div{flex:1 1 360px;min-width:0}
 .privacy .copy{display:flex;flex-direction:column;gap:14px}
 .privacy h2{font-size:clamp(28px,3vw,38px);line-height:1.15}
 .privacy .copy p{color:var(--muted)}
-.privacy .copy code{color:var(--text)}
+.privacy .copy code,.ticks code{color:var(--text)}
 .facts{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .facts dt{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--amber);margin-bottom:8px}
 .facts dt.dim{color:var(--dim)}
@@ -234,7 +235,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
     <div class="hero-copy">
       <span class="pill">Free &amp; open source · MIT</span>
       <h1 id="hero-title">The pocket knife for text in your editor.</h1>
-      <p class="lede">Format, convert, encode and decode without leaving VS Code. 47 tools for JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more — one keystroke away, no browser tab, no pasting secrets into random websites.</p>
+      <p class="lede">Format, convert, encode and decode without leaving VS Code. 51 tools for JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more — one keystroke away, no browser tab, no pasting secrets into random websites.</p>
       <div class="row">
         <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=preekmr.dev-multitool">Get it on VS Code Marketplace</a>
         <a class="btn" href="https://open-vsx.org/extension/preekmr/dev-multitool">Open VSX</a>
@@ -252,10 +253,11 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
         <button class="tab" role="tab" id="tab-1" aria-controls="demo-panel" aria-selected="false" tabindex="-1">Base64 Decode</button>
         <button class="tab" role="tab" id="tab-2" aria-controls="demo-panel" aria-selected="false" tabindex="-1">JWT Decode</button>
         <button class="tab" role="tab" id="tab-3" aria-controls="demo-panel" aria-selected="false" tabindex="-1">snake_case</button>
+        <button class="tab" role="tab" id="tab-4" aria-controls="demo-panel" aria-selected="false" tabindex="-1">JSONPath</button>
       </div>
       <div class="demo-body" id="demo-panel" role="tabpanel" aria-labelledby="tab-0" aria-live="polite">
         <div class="cmd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A6C8" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg><span data-f="command">Multitool: JSON Format</span></div>
-        <div class="label">Selection</div>
+        <div class="label" data-f="label">Selection</div>
         <pre class="in" data-f="before">{"name":"dev-multitool","tools":47,"tags":["json","jwt"]}</pre>
         <div class="label out" data-f="where">Replaced in place</div>
         <pre class="res" data-f="after">{
@@ -323,11 +325,11 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
   <section id="tools" class="alt" aria-labelledby="tools-title">
     <div class="wrap block">
       <div class="head">
-        <h2 id="tools-title">47 tools, 13 categories.</h2>
+        <h2 id="tools-title">51 tools, 13 categories.</h2>
         <p>The everyday conversions you reach for most — and new tools are a single function to add.</p>
       </div>
       <div class="tools">
-        <article class="tool"><header><h3>JSON</h3><span>7 tools</span></header><ul class="chips"><li>Format</li><li>Minify</li><li>Sort Keys</li><li>Validate</li><li>Escape</li><li>Unescape</li><li>to YAML</li></ul></article>
+        <article class="tool"><header><h3>JSON</h3><span>11 tools</span></header><ul class="chips"><li>Format</li><li>Minify</li><li>Sort Keys</li><li>Validate</li><li>Escape</li><li>Unescape</li><li>to YAML</li><li>Compare two files</li><li>Copy Path</li><li>Go to Path &amp; JSONPath</li><li>Count Array Items</li></ul></article>
         <article class="tool"><header><h3>XML &amp; YAML</h3><span>4 tools</span></header><ul class="chips"><li>XML Format</li><li>XML Minify</li><li>XML Validate</li><li>YAML to JSON</li></ul></article>
         <article class="tool"><header><h3>Base64</h3><span>4 tools</span></header><ul class="chips"><li>Encode</li><li>Decode</li><li>URL-safe Encode</li><li>URL-safe Decode</li></ul></article>
         <article class="tool"><header><h3>URL</h3><span>3 tools</span></header><ul class="chips"><li>Encode Component</li><li>Decode</li><li>Parse to JSON</li></ul></article>
@@ -337,6 +339,33 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
         <article class="tool"><header><h3>Case</h3><span>8 tools</span></header><ul class="chips"><li>camelCase</li><li>PascalCase</li><li>snake_case</li><li>CONSTANT_CASE</li><li>kebab-case</li><li>Title Case</li><li>UPPER</li><li>lower</li></ul></article>
         <article class="tool"><header><h3>Lines</h3><span>7 tools</span></header><ul class="chips"><li>Natural sort ↑</li><li>Sort ↓</li><li>Remove duplicates</li><li>Reverse</li><li>Remove blanks</li><li>Trim</li><li>Count</li></ul></article>
         <article class="tool"><header><h3>Time &amp; Generate</h3><span>5 tools</span></header><ul class="chips"><li>Unix → ISO 8601</li><li>Date → Unix</li><li>Insert ISO timestamp</li><li>Insert Unix timestamp</li><li>UUID v4</li></ul></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="json" class="wrap block" aria-labelledby="json-title">
+    <div class="split">
+      <div class="copy">
+        <h2 id="json-title">Find your way around big JSON.</h2>
+        <p>Paths, counts and queries for the API responses and config files you scroll through every day. All of it works in JSON with comments and in half-written files too.</p>
+        <ul class="ticks">
+          <li><span><strong>Copy Path at Cursor</strong> gives you <code>$.users[3].name</code> for the value you're on. Go to Path takes you back.</span></li>
+          <li><span><strong>JSONPath queries</strong> like <code>$..price</code> or <code>$.books[?(@.price &gt; 10)]</code> highlight every match. F3 steps through them, and filters never run code.</span></li>
+          <li><span><strong>Counts at a glance:</strong> the status bar shows the path and array size at the cursor, and folded arrays show how many items they hold.</span></li>
+          <li><span><strong>JSON Compare</strong> diffs two files or tabs side by side, ignoring key order and formatting, with every change listed by path.</span></li>
+        </ul>
+      </div>
+      <div class="code">
+        <div class="fname">orders.json</div>
+<pre><code>{
+  "orders": [ <span class="hint">1,284 items</span> …],
+  "customer": { <span class="hint">5 keys</span> …},
+  "meta": {
+    "page": 3
+  }
+}
+
+<span class="hint">Status bar:  $.meta.page</span></code></pre>
       </div>
     </div>
   </section>
@@ -405,18 +434,21 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
 <script>
 (function () {
   var demos = [
-    { command: 'Multitool: JSON Format', where: 'Replaced in place',
+    { command: 'Multitool: JSON Format', where: 'Replaced in place', label: 'Selection',
       before: '{"name":"dev-multitool","tools":47,"tags":["json","jwt"]}',
       after: '{\n  "name": "dev-multitool",\n  "tools": 47,\n  "tags": [\n    "json",\n    "jwt"\n  ]\n}' },
-    { command: 'Multitool: Base64 Decode', where: 'Replaced in place',
+    { command: 'Multitool: Base64 Decode', where: 'Replaced in place', label: 'Selection',
       before: 'SGVsbG8gZnJvbSBEZXYgTXVsdGl0b29s',
       after: 'Hello from Dev Multitool' },
-    { command: 'Multitool: JWT Decode', where: 'Opened in a new tab',
+    { command: 'Multitool: JWT Decode', where: 'Opened in a new tab', label: 'Selection',
       before: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0MiIsIm5hbWUiOiJBZGEgTG92ZWxhY2UiLCJpYXQiOjE3NjMxNjQ4MDAsImV4cCI6MTc2MzI1MTIwMH0.sig',
       after: '{\n  "header": { "alg": "HS256", "typ": "JWT" },\n  "payload": { "sub": "42", "name": "Ada Lovelace", ... },\n  "info": {\n    "status": "expired 364d 3h ago",\n    "exp": "2025-11-16T00:00:00.000Z",\n    "iat": "2025-11-15T00:00:00.000Z",\n    "note": "Signature is NOT verified."\n  }\n}' },
-    { command: 'Multitool: Case to snake_case', where: 'Replaced in place, line by line',
+    { command: 'Multitool: Case to snake_case', where: 'Replaced in place, line by line', label: 'Selection',
       before: 'userAccountId\nCreatedAt\nlast-login-time',
-      after: 'user_account_id\ncreated_at\nlast_login_time' }
+      after: 'user_account_id\ncreated_at\nlast_login_time' },
+    { command: 'Multitool: JSON Go to Path…', where: 'Every match highlighted in the editor', label: 'Query and file',
+      before: '$.books[?(@.price > 10)].title\n\n{"books":[{"title":"Dune","price":9},{"title":"Emma","price":12},{"title":"Ulysses","price":15}]}',
+      after: '"Emma"      $.books[1].title\n"Ulysses"   $.books[2].title\n\nStatus bar: 1 of 2. F3 for the next match, Escape to clear.' }
   ];
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
   var panel = document.getElementById('demo-panel');
