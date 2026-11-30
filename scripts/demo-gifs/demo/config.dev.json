@@ -1,0 +1,16 @@
+{
+  "service": "orders-api",
+  "version": "2.3.0",
+  "port": 8080,
+  "database": {
+    "host": "localhost",
+    "pool": 5
+  },
+  "features": {
+    "betaCheckout": true,
+    "newSearch": false
+  },
+  "regions": [
+    "eu-west"
+  ]
+}
