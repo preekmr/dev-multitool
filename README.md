@@ -2,6 +2,8 @@
 
 **Website:** [multitool.preekmr.me](https://multitool.preekmr.me)
 
+![Dev Multitool in VS Code: formatting JSON, JSONPath queries, Base64, case conversion, UUIDs, hashes, JSON Compare and JWT decoding](images/demo/hero.gif)
+
 Format, convert, encode and decode text without leaving the editor. Select some text (or nothing, to use the
 whole file), open the Command Palette and type the tool name.
 
