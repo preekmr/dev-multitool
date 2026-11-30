@@ -77,11 +77,11 @@ def typ(text, delay=75):
 def wait(s):
     time.sleep(s)
 
-def palette(cmd, show=True):
+def palette(cmd, fast=False):
     """Run a command from the Command Palette, typing it like a person would."""
-    key('ctrl+shift+p'); wait(1.0)
-    typ(cmd, 55); wait(1.0)
-    key('Return'); wait(0.6)
+    key('ctrl+shift+p'); wait(0.7 if fast else 1.0)
+    typ(cmd, 35 if fast else 55); wait(0.6 if fast else 1.0)
+    key('Return'); wait(0.3 if fast else 0.6)
 
 def goto(line, col=1):
     key('ctrl+g'); wait(0.3); typ(f'{line}:{col}', 20); key('Return'); wait(0.3)
@@ -164,21 +164,54 @@ def render(name, width=960, fps=12, lossy=40):
 
 # ---------------------------------------------------------------- scenes
 def hero():
-    launch('orders.json')
+    """A fast tour of the main features, one file per tab."""
+    launch('minified.json', 'orders.json', 'encoded.txt', 'columns.txt', 'ids.txt', 'request.http',
+           'config.prod.json', 'config.dev.json')
+    p = lambda c: palette(c, fast=True)
+    key('alt+1'); wait(1.0)
     r = Rec('hero')
-    r.cap('Dev Multitool: find your way around JSON in VS Code')
-    wait(1.8)
-    r.cap('The status bar shows the path at the cursor')
-    goto(19, 44); wait(1.8)
-    r.cap('Copy Path: $.orders[1].items[1].price')
-    palette('json copy path'); wait(1.8)
+    r.cap('Format minified JSON in one command')
+    wait(0.5); p('json format'); wait(1.3)
+
+    key('alt+2'); wait(0.3)
+    r.cap('The status bar shows the JSON path at the cursor')
+    goto(19, 43); wait(1.3)
     r.cap('Query with JSONPath: every match highlighted')
-    palette('json go to path'); key('ctrl+a'); wait(0.3); typ('$..price', 110); wait(0.6); key('Return'); wait(1.6)
-    r.cap('F3 steps through the matches')
-    key('F3'); wait(0.9); key('F3'); wait(1.0); key('Escape'); wait(0.3)
+    p('json go to path'); key('ctrl+a'); typ('$..price', 70); key('Return'); wait(0.9)
+    key('F3'); wait(0.8); key('Escape')
     r.cap('Folded arrays and objects show their size')
-    key('ctrl+Home'); key('ctrl+k', 'ctrl+3'); wait(1.8); key('ctrl+k', 'ctrl+2'); wait(1.8)
-    r.stop(1.2)
+    key('ctrl+Home'); key('ctrl+k', 'ctrl+3'); wait(1.6)
+
+    key('alt+3'); wait(0.3)
+    r.cap('Base64 decode every selection at once')
+    key('shift+alt+Down', 'shift+alt+Down', 'shift+alt+Down', delay=100); key('shift+End')
+    p('base64 decode'); wait(1.3)
+
+    key('alt+4'); wait(0.3)
+    r.cap('Convert case across many cursors')
+    key('shift+alt+Down', 'shift+alt+Down', 'shift+alt+Down', 'shift+alt+Down', delay=100); key('shift+End')
+    p('case to camelcase'); wait(1.3)
+
+    key('alt+5'); wait(0.3)
+    r.cap('Insert a UUID at every cursor')
+    key('End', 'shift+alt+Down', 'shift+alt+Down', delay=100); key('End')
+    p('generate uuid'); wait(1.2); key('Escape')
+    r.cap('Hash with MD5, SHA-1, SHA-256 or SHA-512')
+    p('hash sha-256'); wait(2.0); key('ctrl+alt+shift+F4')
+
+    key('alt+7'); wait(0.3)
+    r.cap('Compare JSON files, ignoring key order')
+    p('json compare with'); wait(0.5); typ('config.dev', 30); wait(0.4); key('Return'); wait(2.8)
+    key('ctrl+alt+shift+F2')  # close the JSON Diff panel (demo keybinding)
+
+    key('alt+6'); wait(0.3)
+    r.cap('Decode JWTs, with exp and iat as dates')
+    goto(2, 23); key('shift+End', 'shift+End')
+    p('jwt decode'); wait(0.8)
+    key('ctrl+alt+shift+F6'); wait(1.8)  # maximize the decoded result (demo keybinding)
+    r.cap('...and many more tools in Dev Multitool')
+    r.stop(2.4)
+
 
 def copy_path():
     launch('orders.json')

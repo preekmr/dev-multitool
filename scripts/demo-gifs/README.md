@@ -5,7 +5,7 @@ turns each recording into a captioned GIF. The GIFs it made are in `images/demo/
 
 | GIF | Shows |
 | --- | --- |
-| `hero.gif` | JSON path tour: status bar path, Copy Path, JSONPath query with F3, folded counts |
+| `hero.gif` | Tour of the main tools: JSON format, path and JSONPath query, folded counts, Base64, case, UUID, hash, JSON Compare, JWT |
 | `copy-path.gif` | Status bar path following the cursor, then Copy Path |
 | `jsonpath-query.gif` | `$..price` with every match highlighted, then a filter query |
 | `fold-counts.gif` | `N keys` / `N items` on folded objects and arrays, item count in the status bar |
