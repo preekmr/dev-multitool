@@ -5,7 +5,8 @@
 Format, convert, encode and decode text without leaving the editor. Select some text (or nothing, to use the
 whole file), open the Command Palette and type the tool name.
 
-- **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML
+- **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML, compare two files,
+  copy and go to paths, JSONPath queries, array and object counts
 - **XML** – format, minify
 - **YAML** – convert to JSON
 - **Base64 / Base64URL / Hex / URL / HTML entities** – encode and decode
@@ -100,7 +101,7 @@ hints off with `multitool.json.arrayCountHints.enabled`. Files over 10 MB get no
 
 Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3].name`) to copy paths in another
 style. Keys that aren't plain identifiers are quoted: `$['a-b']`. With duplicate keys, Go to Path picks the last
-one, as `JSON.parse` does. Queries such as `$..price` or `[*]` are not supported yet.
+one, as `JSON.parse` does.
 
 ## Keybindings
 
