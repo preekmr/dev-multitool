@@ -5,6 +5,9 @@
 Format, convert, encode and decode text without leaving the editor. Select some text (or nothing, to use the
 whole file), open the Command Palette and type the tool name.
 
+**Private by design.** Every tool runs locally inside your editor, and your text never leaves your machine. The
+extension makes no network requests at all unless you turn on telemetry yourself. See [Privacy](#privacy).
+
 - **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML, compare two files,
   copy and go to paths, JSONPath queries, array and object counts
 - **XML** – format, minify
@@ -187,8 +190,11 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 
 ## Privacy
 
-Everything runs locally inside VS Code. The text you work on is never sent anywhere. JWT decoding does **not**
-verify signatures.
+Everything runs locally inside VS Code. The text you work on is never sent anywhere, and the extension makes
+no network requests unless you turn on telemetry (below). JWT decoding does **not** verify signatures.
+
+The JSONPath queries in **Go to Path…** use [jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath) in its safe
+mode: filters such as `?(@.price > 10)` only read values and never run JavaScript.
 
 ### Telemetry
 
@@ -210,8 +216,9 @@ What is sent, per tool run, once you turn it on:
 
 For bugs, a stack trace is sent with file names outside the extension removed.
 
-Never sent: your text or selections, error messages (they can quote your text), file names, paths,
-workspace names or IP-based location.
+Never sent: your text or selections, error messages (they can quote your text), file names, paths or
+workspace names. As with any web request, PostHog's server sees your IP address; Dev Multitool asks PostHog not
+to look up a location from it and not to build a person profile.
 
 ## Contributing
 
