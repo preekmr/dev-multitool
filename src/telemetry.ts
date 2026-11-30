@@ -1,7 +1,10 @@
 /**
  * Anonymous usage and error telemetry, sent to PostHog (https://posthog.com).
  *
- * Follows the user's VS Code `telemetry.telemetryLevel` setting through vscode.TelemetryLogger:
+ * Opt-in: nothing is sent unless the user turns on `multitool.telemetry.enabled` (off by default).
+ * The setting is read on every event, so turning it off stops sending at once and drops anything queued.
+ *
+ * On top of that it follows the user's VS Code `telemetry.telemetryLevel` setting through vscode.TelemetryLogger:
  *   "all"             → tool runs + errors
  *   "error" / "crash" → errors only
  *   "off"             → nothing
@@ -29,6 +32,17 @@ const FLUSH_AT = 20;
 const FLUSH_INTERVAL_MS = 60_000;
 const MAX_QUEUE = 500;
 const REQUEST_TIMEOUT_MS = 10_000;
+
+/** The opt-in setting. Nothing is queued or sent while it is off. */
+export const TELEMETRY_SETTING = 'multitool.telemetry.enabled';
+
+function optedIn(): boolean {
+  try {
+    return vscode.workspace.getConfiguration().get<boolean>(TELEMETRY_SETTING, false) === true;
+  } catch {
+    return false;
+  }
+}
 
 let logger: vscode.TelemetryLogger | undefined;
 
@@ -85,6 +99,7 @@ class PostHogSender implements vscode.TelemetrySender {
   }
 
   private push(event: string, properties: Record<string, unknown>): void {
+    if (!optedIn()) return;
     if (this.queue.length >= MAX_QUEUE) return;
     this.queue.push({
       event,
@@ -99,6 +114,8 @@ class PostHogSender implements vscode.TelemetrySender {
   private async send(): Promise<void> {
     if (this.queue.length === 0) return;
     const events = this.queue.splice(0, this.queue.length);
+    // Turned off since these were queued: drop them unsent.
+    if (!optedIn()) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     try {

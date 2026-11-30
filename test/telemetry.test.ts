@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fake = vi.hoisted(() => ({
   createLogger: undefined as undefined | ((sender: any) => any),
+  /** Value of multitool.telemetry.enabled; undefined means the user never set it. */
+  enabled: true as boolean | undefined,
 }));
 
 vi.mock('vscode', () => ({
@@ -14,6 +16,12 @@ vi.mock('vscode', () => ({
     machineId: 'machine',
     appName: 'Cursor',
     createTelemetryLogger: (sender: unknown) => fake.createLogger!(sender),
+  },
+  workspace: {
+    getConfiguration: () => ({
+      get: (key: string, fallback: unknown) =>
+        key === 'multitool.telemetry.enabled' && fake.enabled !== undefined ? fake.enabled : fallback,
+    }),
   },
 }));
 
@@ -36,7 +44,10 @@ async function load() {
 }
 
 describe('telemetry failures never surface', () => {
-  beforeEach(() => vi.stubGlobal('__POSTHOG_KEY__', 'phc_test'));
+  beforeEach(() => {
+    vi.stubGlobal('__POSTHOG_KEY__', 'phc_test');
+    fake.enabled = true;
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
@@ -127,5 +138,67 @@ describe('telemetry failures never surface', () => {
     t.initTelemetry(context());
     t.trackToolRun(event);
     expect(create).not.toHaveBeenCalled();
+  });
+});
+
+describe('telemetry is opt-in', () => {
+  let sender: any;
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.stubGlobal('__POSTHOG_KEY__', 'phc_test');
+    fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    vi.stubGlobal('fetch', fetchMock);
+    fake.createLogger = (s) => {
+      sender = s;
+      return {
+        logUsage: (name: string, data: object) => s.sendEventData(`preekmr.dev-multitool/${name}`, data),
+        logError: (err: Error, data: object) => s.sendErrorData(err, data),
+        dispose: () => undefined,
+      };
+    };
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    fake.enabled = true;
+  });
+
+  it('sends nothing when the setting was never turned on', async () => {
+    fake.enabled = undefined;
+    const t = await load();
+    t.initTelemetry(context());
+    for (let i = 0; i < 25; i++) t.trackToolRun(event);
+    t.trackBug(new TypeError('x'), 'json.format');
+    await sender.flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the setting is off', async () => {
+    fake.enabled = false;
+    const t = await load();
+    t.initTelemetry(context());
+    t.trackToolRun(event);
+    t.trackBug(new TypeError('x'), 'json.format');
+    await sender.flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('sends once turned on', async () => {
+    fake.enabled = true;
+    const t = await load();
+    t.initTelemetry(context());
+    t.trackToolRun(event);
+    await sender.flush();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops queued events when turned off before they are sent', async () => {
+    fake.enabled = true;
+    const t = await load();
+    t.initTelemetry(context());
+    t.trackToolRun(event);
+    fake.enabled = false;
+    await sender.flush();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

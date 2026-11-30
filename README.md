@@ -5,7 +5,11 @@
 Format, convert, encode and decode text without leaving the editor. Select some text (or nothing, to use the
 whole file), open the Command Palette and type the tool name.
 
-- **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML
+**Private by design.** Every tool runs locally inside your editor, and your text never leaves your machine. The
+extension makes no network requests at all unless you turn on telemetry yourself. See [Privacy](#privacy).
+
+- **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML, compare two files,
+  copy and go to paths, JSONPath queries, array and object counts
 - **XML** – format, minify
 - **YAML** – convert to JSON
 - **Base64 / Base64URL / Hex / URL / HTML entities** – encode and decode
@@ -100,7 +104,7 @@ hints off with `multitool.json.arrayCountHints.enabled`. Files over 10 MB get no
 
 Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3].name`) to copy paths in another
 style. Keys that aren't plain identifiers are quoted: `$['a-b']`. With duplicate keys, Go to Path picks the last
-one, as `JSON.parse` does. Queries such as `$..price` or `[*]` are not supported yet.
+one, as `JSON.parse` does.
 
 ## Keybindings
 
@@ -128,6 +132,7 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | `multitool.json.arrayCountHints.minItems` | `2` | Only show the count when a folded array or object has at least this many items or keys. |
 | `multitool.json.statusBar.enabled` | `true` | Show the path at the cursor and the array's item count in the status bar for JSON files. |
 | `multitool.json.maxFileSizeKB` | `10240` | Files larger than this get no count hints or status bar path; the JSON commands still work. |
+| `multitool.telemetry.enabled` | `false` | Send anonymous usage and error reports (see [Telemetry](#telemetry)). Off by default. |
 
 ## All tools
 
@@ -185,16 +190,22 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 
 ## Privacy
 
-Everything runs locally inside VS Code. The text you work on is never sent anywhere. JWT decoding does **not**
-verify signatures.
+Everything runs locally inside VS Code. The text you work on is never sent anywhere, and the extension makes
+no network requests unless you turn on telemetry (below). JWT decoding does **not** verify signatures.
+
+The JSONPath queries in **Go to Path…** use [jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath) in its safe
+mode: filters such as `?(@.price > 10)` only read values and never run JavaScript.
 
 ### Telemetry
 
-To find bugs and see which tools are used, Dev Multitool sends anonymous telemetry to
-[PostHog](https://posthog.com). It follows VS Code's **`telemetry.telemetryLevel`** setting: set it to `off`
-to send nothing, or to `error` to send only error reports.
+Telemetry is **off by default**: Dev Multitool sends nothing unless you turn it on.
 
-What is sent, per tool run:
+If you'd like to help find bugs and see which tools are used, set **`multitool.telemetry.enabled`** to `true`.
+Anonymous reports then go to [PostHog](https://posthog.com). VS Code's **`telemetry.telemetryLevel`** setting
+still applies on top: `off` sends nothing, and `error` sends only error reports. Turning the setting off again
+stops sending at once and drops anything not yet sent.
+
+What is sent, per tool run, once you turn it on:
 
 - the tool id (e.g. `json.format`, or `json.compare` for JSON Compare), how it was started (command, picker,
   repeat last, tab or Explorer right-click), the output mode,
@@ -205,8 +216,9 @@ What is sent, per tool run:
 
 For bugs, a stack trace is sent with file names outside the extension removed.
 
-Never sent: your text or selections, error messages (they can quote your text), file names, paths,
-workspace names or IP-based location.
+Never sent: your text or selections, error messages (they can quote your text), file names, paths or
+workspace names. As with any web request, PostHog's server sees your IP address; Dev Multitool asks PostHog not
+to look up a location from it and not to build a person profile.
 
 ## Contributing
 

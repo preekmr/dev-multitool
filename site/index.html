@@ -367,12 +367,12 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
     <div class="privacy">
       <div class="copy">
         <h2 id="privacy-title">Privacy you can read in one screen.</h2>
-        <p>Your text is processed locally and never sent anywhere. Anonymous usage telemetry helps find bugs, and it follows VS Code's own <code>telemetry.telemetryLevel</code> — set it to <code>off</code> and nothing is sent.</p>
+        <p>Your text is processed locally and never sent anywhere. The extension makes no network requests unless you choose to: anonymous telemetry is <strong>off by default</strong>, and only turns on if you set <code>multitool.telemetry.enabled</code>.</p>
         <a href="https://github.com/preekmr/dev-multitool#privacy">Read exactly what is collected →</a>
       </div>
       <dl class="facts">
-        <div><dt>Never sent</dt><dd>Your text or selections, error messages, file names, paths, workspace names, IP-based location</dd></div>
-        <div><dt class="dim">Sent, anonymously</dt><dd>Tool id, duration, success or error type, extension and VS Code version, OS</dd></div>
+        <div><dt>Never sent</dt><dd>Your text or selections, error messages, file names, paths, workspace names</dd></div>
+        <div><dt class="dim">Only if you opt in</dt><dd>Tool id, duration, success or error type, extension and VS Code version, OS</dd></div>
       </dl>
     </div>
   </section>
