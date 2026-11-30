@@ -49,8 +49,9 @@ def setup():
 
 
 def launch_code(files):
-    subprocess.run(['pkill', '-f', f'user-data-dir {WORK}/ud'])
-    time.sleep(1.5)
+    # close every VS Code window first, so no stray one shows in the recording
+    subprocess.run(['pkill', '-x', 'code']); time.sleep(1.5)
+    subprocess.run(['pkill', '-9', '-x', 'code']); time.sleep(0.5)
     for s in os.listdir(os.path.join(WORK, 'ud')):
         if s.endswith('.sock'):
             os.remove(os.path.join(WORK, 'ud', s))
@@ -315,4 +316,4 @@ if __name__ == '__main__':
             SCENES[n]()
         render(n)
     if not render_only:
-        subprocess.run(['pkill', '-f', f'user-data-dir {WORK}/ud'])
+        subprocess.run(['pkill', '-x', 'code'])  # every VS Code window, so no stray one shows in the recording
