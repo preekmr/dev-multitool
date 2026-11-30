@@ -139,6 +139,13 @@ export function buildContributes(tools: readonly Tool[], features: readonly Feat
         markdownDescription:
           'JSON Compare: sort object keys on both sides, so key order never shows as a difference. Turn off to see key-order changes in the side-by-side diff.',
       },
+      'multitool.telemetry.enabled': {
+        type: 'boolean',
+        default: false,
+        tags: ['telemetry', 'usesOnlineServices'],
+        markdownDescription:
+          'Send anonymous usage and error reports to help find bugs. **Off by default**: nothing is sent unless you turn this on. It also needs VS Code\'s `#telemetry.telemetryLevel#` to allow it. Your text, selections, file names and paths are never sent. See "Telemetry" in the README for exactly what is sent.',
+      },
       ...Object.assign({}, ...features.map((f) => f.settings ?? {})),
     },
   };
