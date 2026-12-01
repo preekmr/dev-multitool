@@ -5,7 +5,8 @@ All notable changes to Dev Multitool are listed here.
 ## 0.5.2 — 2026-12-01
 
 - README and Marketplace page: the website link now points to devmultitool.github.io, which also opens on
-  networks that block the custom domain. No code changes.
+  networks that block the custom domain.
+- README: a short list of key features above the GIF. No code changes.
 
 ## 0.5.1 — 2026-11-30
 
