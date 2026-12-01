@@ -7,7 +7,7 @@
     "color": "#3B3F9E",
     "theme": "dark"
   },
-  "version": "0.5.1",
+  "version": "0.5.2",
   "publisher": "preekmr",
   "license": "MIT",
   "repository": {
@@ -1115,5 +1115,5 @@
   "bugs": {
     "url": "https://github.com/preekmr/dev-multitool/issues"
   },
-  "homepage": "https://multitool.preekmr.me"
+  "homepage": "https://devmultitool.github.io"
 }

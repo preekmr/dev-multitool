@@ -1,6 +1,6 @@
 # Dev Multitool for VS Code
 
-**Website:** [multitool.preekmr.me](https://multitool.preekmr.me)
+**Website:** [devmultitool.github.io](https://devmultitool.github.io)
 
 ![Dev Multitool in VS Code: formatting JSON, JSONPath queries, Base64, case conversion, UUIDs, hashes, JSON Compare and JWT decoding](images/demo/hero.gif)
 
