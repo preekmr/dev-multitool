@@ -1,6 +1,14 @@
 # Dev Multitool for VS Code
 
-**Website:** [multitool.preekmr.me](https://multitool.preekmr.me)
+**Website:** [devmultitool.github.io](https://devmultitool.github.io)
+
+**Key features**
+
+- **Text tools in the Command Palette** for JSON, XML, YAML, Base64, URL, JWT, hashes, case, lines and UUIDs
+- **Big JSON made easy:** copy and go to paths, JSONPath queries, array and object counts
+- **JSON Compare** that ignores key order and formatting
+- **Multi-cursor:** every selection is processed on its own
+- **Private:** runs locally, no network requests unless you turn on telemetry
 
 ![Dev Multitool in VS Code: formatting JSON, JSONPath queries, Base64, case conversion, UUIDs, hashes, JSON Compare and JWT decoding](images/demo/hero.gif)
 
