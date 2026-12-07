@@ -21,9 +21,7 @@ import {
   type PathSegment,
   type PathStyle,
 } from '../../core/json';
-import { ToolError } from '../../core/tool';
-import { errorType, type RunOutcome } from '../../core/telemetry-format';
-import { trackBug, trackToolRun } from '../../telemetry';
+import { tracked } from '../tracked';
 import { JSON_PATH, PATH_STYLE_SETTING } from './commands';
 import { registerArrayCountHints } from './hints';
 import { registerJsonStatusBar } from './statusBar';
@@ -56,35 +54,6 @@ function jsonEditor(title: string): { editor: vscode.TextEditor; text: string } 
 /** Selections in document order. */
 function sortedSelections(editor: vscode.TextEditor): readonly vscode.Selection[] {
   return [...editor.selections].sort((a, b) => a.start.compareTo(b.start));
-}
-
-/** Runs a command body with usage telemetry, like the tools do. Never lets telemetry break a run. */
-async function tracked(id: string, outputMode: string, ranges: number, body: () => Promise<RunOutcome> | RunOutcome) {
-  const started = Date.now();
-  let outcome: RunOutcome = 'ok';
-  let failure: unknown;
-  try {
-    outcome = await body();
-  } catch (err) {
-    failure = err;
-    outcome = err instanceof ToolError ? 'inputError' : 'bug';
-  }
-  try {
-    trackToolRun({
-      toolId: id.replace(/^multitool\./, ''),
-      source: 'command',
-      ranges,
-      wholeDocument: false,
-      outputMode,
-      outcome,
-      durationMs: Date.now() - started,
-      errorType: failure === undefined ? undefined : errorType(failure),
-    });
-    if (outcome === 'bug') trackBug(failure, id.replace(/^multitool\./, ''));
-  } catch {
-    // Telemetry must never affect the user.
-  }
-  if (failure !== undefined) throw failure;
 }
 
 async function copyPath(): Promise<void> {

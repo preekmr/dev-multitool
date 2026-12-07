@@ -2,6 +2,16 @@
 
 All notable changes to Dev Multitool are listed here.
 
+## Unreleased
+
+- **Certificate Inspect:** shows when a certificate expires (`valid, expires in 89 days`, `EXPIRED 3 days ago`),
+  its subject, issuer, SANs, serial, signature and key algorithms, key usage, CA flag and SHA-1 / SHA-256
+  fingerprints. Takes a PEM certificate or chain, Base64 DER or a Kubernetes TLS secret value, and checks that
+  each certificate in a chain is signed by the next. Runs offline.
+- **Certificate Check Host…:** connects to a host you type and reports the chain it sends, whether it's trusted,
+  whether it covers the host name, and the TLS version. The only command that makes a network connection, and
+  only when you run it.
+
 ## 0.5.2 — 2026-12-01
 
 - README and Marketplace page: the website link now points to devmultitool.github.io, which also opens on

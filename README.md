@@ -4,11 +4,12 @@
 
 **Key features**
 
-- **Text tools in the Command Palette** for JSON, XML, YAML, Base64, URL, JWT, hashes, case, lines and UUIDs
+- **Text tools in the Command Palette** for JSON, XML, YAML, Base64, URL, JWT, certificates, hashes, case, lines and UUIDs
 - **Big JSON made easy:** copy and go to paths, JSONPath queries, array and object counts
 - **JSON Compare** that ignores key order and formatting
 - **Multi-cursor:** every selection is processed on its own
-- **Private:** runs locally, no network requests unless you turn on telemetry
+- **Private:** runs locally, no network requests unless you turn on telemetry or check a host's certificate
+- **Certificate checks:** expiry, days left, issuer, SANs and fingerprints of a pasted certificate or a live host
 
 ![Dev Multitool in VS Code: formatting JSON, JSONPath queries, Base64, case conversion, UUIDs, hashes, JSON Compare and JWT decoding](images/demo/hero.gif)
 
@@ -16,7 +17,8 @@ Format, convert, encode and decode text without leaving the editor. Select some 
 whole file), open the Command Palette and type the tool name.
 
 **Private by design.** Every tool runs locally inside your editor, and your text never leaves your machine. The
-extension makes no network requests at all unless you turn on telemetry yourself. See [Privacy](#privacy).
+extension makes no network requests unless you turn on telemetry yourself, or run **Certificate Check Host…** on a
+host you type. See [Privacy](#privacy).
 
 - **JSON** – format, minify, sort keys, validate, escape/unescape, convert to YAML, compare two files,
   copy and go to paths, JSONPath queries, array and object counts
@@ -24,6 +26,7 @@ extension makes no network requests at all unless you turn on telemetry yourself
 - **YAML** – convert to JSON
 - **Base64 / Base64URL / Hex / URL / HTML entities** – encode and decode
 - **JWT** – decode header and payload, show `exp`/`iat` as dates and whether the token has expired
+- **Certificate** – validity, days left and details of a PEM certificate or chain, or of a live host's certificate
 - **Hash** – MD5, SHA-1, SHA-256, SHA-512
 - **Case** – camelCase, PascalCase, snake_case, CONSTANT_CASE, kebab-case, Title Case
 - **Lines** – sort (natural), remove duplicates, reverse, remove blanks, trim, count
@@ -116,6 +119,34 @@ Set `multitool.json.pathStyle` to `pointer` (`/users/3/name`) or `js` (`users[3]
 style. Keys that aren't plain identifiers are quoted: `$['a-b']`. With duplicate keys, Go to Path picks the last
 one, as `JSON.parse` does.
 
+## Certificates
+
+Check when a certificate expires and what's in it, without `openssl x509 -text`.
+
+- **Multitool: Certificate Inspect** reads the certificates in the selection (or the whole file) and opens a
+  report in a new tab. It takes a PEM certificate, a whole chain (`fullchain.pem`), Base64 DER, the Base64 value
+  of a Kubernetes TLS secret (`tls.crt`), or a PEM pasted into JSON with `\n` escapes. Keys and other PEM blocks
+  in the same file are skipped and never shown. It runs offline.
+- **Multitool: Certificate Check Host…** asks for a host, such as `example.com`, `example.com:8443` or
+  `https://example.com/path` (filled in from the selection), connects to it and reports the certificate chain it
+  sends, whether VS Code trusts it, whether it covers the host name, and the TLS version and cipher. Only a TLS
+  handshake is sent, and only when you run the command. It connects directly, so it can't reach hosts behind a
+  proxy that blocks direct connections.
+
+For each certificate you get:
+
+- **Validity:** `valid, expires in 89 days`, `EXPIRED 3 days ago` or `not yet valid`, `daysRemaining`, and the
+  exact `validFrom` / `validTo` dates
+- **Who:** subject, issuer and subject alternative names (DNS names, IPs, e-mails)
+- **Details:** serial number, version, signature algorithm (e.g. `ecdsa-with-SHA256`), public key (e.g.
+  `RSA 2048-bit`, `EC P-256`), CA flag and path length, self-signed, key usage, extended key usage, OCSP and CA
+  issuer URLs
+- **Fingerprints:** SHA-1 and SHA-256
+- **Warnings:** expires within 30 days, weak signature (SHA-1, MD5), RSA key under 2048 bits, no SANs
+
+For a chain, a summary shows which certificate expires first and checks that each certificate is signed by the
+next one. Neither command checks revocation, and Inspect doesn't check trust in a root store.
+
 ## Keybindings
 
 Open **Preferences: Open Keyboard Shortcuts (JSON)** and add entries using the command IDs from the table below:
@@ -168,6 +199,7 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 | URL Decode | `multitool.url.decode` | Decode percent-encoded text (treats + as space) |
 | URL Parse to JSON | `multitool.url.parse` | Break a URL into protocol, host, path and query parameters |
 | JWT Decode | `multitool.jwt.decode` | Decode header and payload, show expiry in human time (no signature check) |
+| Certificate Inspect | `multitool.cert.inspect` | Validity, days left, subject, issuer, SANs, key, fingerprints of a PEM certificate or chain (offline) |
 | Hash MD5 | `multitool.hash.md5` | MD5 hex digest of the text (UTF-8) |
 | Hash SHA-1 | `multitool.hash.sha1` | SHA-1 hex digest of the text (UTF-8) |
 | Hash SHA-256 | `multitool.hash.sha256` | SHA-256 hex digest of the text (UTF-8) |
@@ -201,7 +233,9 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 ## Privacy
 
 Everything runs locally inside VS Code. The text you work on is never sent anywhere, and the extension makes
-no network requests unless you turn on telemetry (below). JWT decoding does **not** verify signatures.
+no network requests unless you turn on telemetry (below). The one exception is **Certificate Check Host…**: when
+you run it, it opens a TLS connection to the host you typed, and sends nothing but the handshake. JWT decoding
+does **not** verify signatures.
 
 The JSONPath queries in **Go to Path…** use [jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath) in its safe
 mode: filters such as `?(@.price > 10)` only read values and never run JavaScript.

@@ -1,7 +1,7 @@
 {
   "name": "dev-multitool",
   "displayName": "Dev Multitool",
-  "description": "Format, convert, encode and decode text without leaving the editor: JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more.",
+  "description": "Format, convert, encode and decode text without leaving the editor: JSON, XML, YAML, Base64, URL, JWT, certificates, hashes, case conversion and more.",
   "icon": "images/icon.png",
   "galleryBanner": {
     "color": "#3B3F9E",
@@ -27,6 +27,9 @@
     "yaml",
     "base64",
     "jwt",
+    "certificate",
+    "ssl",
+    "x509",
     "url encode",
     "hash",
     "developer tools"
@@ -146,6 +149,11 @@
       {
         "command": "multitool.jwt.decode",
         "title": "JWT Decode",
+        "category": "Multitool"
+      },
+      {
+        "command": "multitool.cert.inspect",
+        "title": "Certificate Inspect",
         "category": "Multitool"
       },
       {
@@ -344,6 +352,11 @@
         "command": "multitool.json.clearMatches",
         "title": "JSON Clear Query Matches",
         "category": "Multitool"
+      },
+      {
+        "command": "multitool.cert.checkHost",
+        "title": "Certificate Check Host…",
+        "category": "Multitool"
       }
     ],
     "submenus": [
@@ -374,6 +387,10 @@
       {
         "id": "multitool.context.jwt",
         "label": "JWT"
+      },
+      {
+        "id": "multitool.context.certificate",
+        "label": "Certificate"
       },
       {
         "id": "multitool.context.hash",
@@ -480,6 +497,10 @@
         },
         {
           "command": "multitool.jwt.decode",
+          "when": "editorIsOpen"
+        },
+        {
+          "command": "multitool.cert.inspect",
           "when": "editorIsOpen"
         },
         {
@@ -637,6 +658,10 @@
         {
           "command": "multitool.json.clearMatches",
           "when": "multitool.json.queryActive"
+        },
+        {
+          "command": "multitool.cert.checkHost",
+          "when": "true"
         }
       ],
       "explorer/context": [
@@ -706,32 +731,36 @@
           "group": "1_tools@6"
         },
         {
-          "submenu": "multitool.context.hash",
+          "submenu": "multitool.context.certificate",
           "group": "1_tools@7"
         },
         {
-          "submenu": "multitool.context.html",
+          "submenu": "multitool.context.hash",
           "group": "1_tools@8"
         },
         {
-          "submenu": "multitool.context.hex",
+          "submenu": "multitool.context.html",
           "group": "1_tools@9"
         },
         {
-          "submenu": "multitool.context.case",
+          "submenu": "multitool.context.hex",
           "group": "1_tools@10"
         },
         {
-          "submenu": "multitool.context.lines",
+          "submenu": "multitool.context.case",
           "group": "1_tools@11"
         },
         {
-          "submenu": "multitool.context.time",
+          "submenu": "multitool.context.lines",
           "group": "1_tools@12"
         },
         {
-          "submenu": "multitool.context.generate",
+          "submenu": "multitool.context.time",
           "group": "1_tools@13"
+        },
+        {
+          "submenu": "multitool.context.generate",
+          "group": "1_tools@14"
         }
       ],
       "multitool.context.json": [
@@ -836,6 +865,16 @@
         {
           "command": "multitool.jwt.decode",
           "group": "1_tools@1"
+        }
+      ],
+      "multitool.context.certificate": [
+        {
+          "command": "multitool.cert.inspect",
+          "group": "1_tools@1"
+        },
+        {
+          "command": "multitool.cert.checkHost",
+          "group": "3_certHost@1"
         }
       ],
       "multitool.context.hash": [

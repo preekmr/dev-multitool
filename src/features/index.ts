@@ -4,6 +4,7 @@
  * No `vscode` import (the manifest generator loads this); each feature's vscode code lives next to it.
  */
 import type { Feature } from './feature';
+import { certHostFeature } from './cert/commands';
 import { jsonPathFeature } from './json/commands';
 
-export const features: readonly Feature[] = [jsonPathFeature];
+export const features: readonly Feature[] = [jsonPathFeature, certHostFeature];
