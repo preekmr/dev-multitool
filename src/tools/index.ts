@@ -8,6 +8,7 @@
 import type { Tool } from '../core/tool';
 import { base64Tools } from './base64';
 import { caseTools } from './case';
+import { certTools } from './cert';
 import { generateTools } from './generate';
 import { hashTools } from './hash';
 import { hexTools } from './hex';
@@ -27,6 +28,7 @@ export const tools: readonly Tool[] = [
   ...base64Tools,
   ...urlTools,
   ...jwtTools,
+  ...certTools,
   ...hashTools,
   ...htmlTools,
   ...hexTools,

@@ -8,6 +8,7 @@ import { registerJsonCompare } from './compare';
 import { COMPARE } from './compare/commands';
 import { features } from './features';
 import { registerJsonPath } from './features/json';
+import { registerCertHost } from './features/cert';
 
 const LAST_TOOL_KEY = 'multitool.lastToolId';
 
@@ -15,6 +16,7 @@ export function activate(context: vscode.ExtensionContext): void {
   initTelemetry(context);
   registerJsonCompare(context);
   registerJsonPath(context);
+  registerCertHost(context);
   const byId = new Map(tools.map((t) => [t.id, t]));
 
   const remember = (tool: Tool) => context.workspaceState.update(LAST_TOOL_KEY, tool.id);

@@ -66,7 +66,7 @@ describe('registry', () => {
       for (const c of f.commands) {
         expect(ids.has(c.command)).toBe(true);
         expect(menus.commandPalette).toContainEqual({ command: c.command, when: c.when ?? 'editorIsOpen' });
-        if (c.contextMenu) expect(menus['multitool.context.json']).toContainEqual(expect.objectContaining({ command: c.command }));
+        if (c.contextMenu) expect(menus[`multitool.context.${f.category.toLowerCase()}`]).toContainEqual(expect.objectContaining({ command: c.command }));
       }
     }
     expect(configuration.properties['multitool.json.pathStyle']).toMatchObject({ default: 'jsonpath' });

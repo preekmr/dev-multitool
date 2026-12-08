@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dev Multitool for VS Code — JSON, Base64, JWT &amp; 51 text tools</title>
+<title>Dev Multitool for VS Code — JSON, Base64, JWT &amp; 53 text tools</title>
 <meta name="description" content="Free, open-source VS Code extension to format, convert, encode and decode text in the editor: JSON (with compare and JSONPath), XML, YAML, Base64, URL, JWT, hashes, case conversion and more.">
 <meta name="keywords" content="VS Code extension, JSON formatter, JSONPath, JSON compare, JSON diff, Base64 decode, JWT decoder, URL encode, YAML to JSON, hash, case converter, developer tools, Open VSX">
 <meta name="author" content="preekmr">
@@ -23,7 +23,7 @@
 <meta property="og:locale" content="en_US">
 <meta property="og:url" content="https://multitool.preekmr.me/">
 <meta property="og:title" content="Dev Multitool — the pocket knife for text in VS Code">
-<meta property="og:description" content="51 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor, with your text never leaving your machine.">
+<meta property="og:description" content="53 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor, with your text never leaving your machine.">
 <meta property="og:image" content="https://multitool.preekmr.me/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,7 +32,7 @@
 <!-- Twitter / X -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Dev Multitool — the pocket knife for text in VS Code">
-<meta name="twitter:description" content="51 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor.">
+<meta name="twitter:description" content="53 free tools for JSON, XML, YAML, Base64, URL, JWT, hashes and case conversion — right in your editor.">
 <meta name="twitter:image" content="https://multitool.preekmr.me/og-image.png">
 <meta name="twitter:image:alt" content="Dev Multitool: format, convert, encode and decode text without leaving VS Code">
 
@@ -61,7 +61,7 @@
         "https://marketplace.visualstudio.com/items?itemName=preekmr.dev-multitool",
         "https://open-vsx.org/extension/preekmr/dev-multitool"
       ],
-      "featureList": "JSON format, minify, sort keys, validate, escape and convert to YAML; JSON compare ignoring key order; copy and go to JSON paths, JSONPath queries, array and object counts; XML format and validate; YAML to JSON; Base64, Base64URL, Hex, URL and HTML entity encode/decode; JWT decode with expiry; MD5, SHA-1, SHA-256, SHA-512 hashes; case conversion; line sorting and de-duplication; Unix/ISO timestamps; UUID v4",
+      "featureList": "JSON format, minify, sort keys, validate, escape and convert to YAML; JSON compare ignoring key order; copy and go to JSON paths, JSONPath queries, array and object counts; XML format and validate; YAML to JSON; Base64, Base64URL, Hex, URL and HTML entity encode/decode; JWT decode with expiry; X.509 certificate expiry and details for a PEM, chain or live host; MD5, SHA-1, SHA-256, SHA-512 hashes; case conversion; line sorting and de-duplication; Unix/ISO timestamps; UUID v4",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
       "author": { "@type": "Person", "name": "preekmr", "url": "https://github.com/preekmr" }
     },
@@ -240,7 +240,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
     <div class="hero-copy">
       <span class="pill">Free &amp; open source · MIT</span>
       <h1 id="hero-title">The pocket knife for text in your editor.</h1>
-      <p class="lede">Format, convert, encode and decode without leaving VS Code. 51 tools for JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more — one keystroke away, no browser tab, no pasting secrets into random websites.</p>
+      <p class="lede">Format, convert, encode and decode without leaving VS Code. 53 tools for JSON, XML, YAML, Base64, URL, JWT, hashes, case conversion and more — one keystroke away, no browser tab, no pasting secrets into random websites.</p>
       <div class="row">
         <a class="btn primary" href="https://marketplace.visualstudio.com/items?itemName=preekmr.dev-multitool">Get it on VS Code Marketplace</a>
         <a class="btn" href="https://open-vsx.org/extension/preekmr/dev-multitool">Open VSX</a>
@@ -259,6 +259,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
         <button class="tab" role="tab" id="tab-2" aria-controls="demo-panel" aria-selected="false" tabindex="-1">JWT Decode</button>
         <button class="tab" role="tab" id="tab-3" aria-controls="demo-panel" aria-selected="false" tabindex="-1">snake_case</button>
         <button class="tab" role="tab" id="tab-4" aria-controls="demo-panel" aria-selected="false" tabindex="-1">JSONPath</button>
+        <button class="tab" role="tab" id="tab-5" aria-controls="demo-panel" aria-selected="false" tabindex="-1">Certificate</button>
       </div>
       <div class="demo-body" id="demo-panel" role="tabpanel" aria-labelledby="tab-0" aria-live="polite">
         <div class="cmd"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#A3A6C8" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg><span data-f="command">Multitool: JSON Format</span></div>
@@ -344,7 +345,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
   <section id="tools" class="alt" aria-labelledby="tools-title">
     <div class="wrap block">
       <div class="head">
-        <h2 id="tools-title">51 tools, 13 categories.</h2>
+        <h2 id="tools-title">53 tools, 14 categories.</h2>
         <p>The everyday conversions you reach for most — and new tools are a single function to add.</p>
       </div>
       <div class="tools">
@@ -353,6 +354,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
         <article class="tool"><header><h3>Base64</h3><span>4 tools</span></header><ul class="chips"><li>Encode</li><li>Decode</li><li>URL-safe Encode</li><li>URL-safe Decode</li></ul></article>
         <article class="tool"><header><h3>URL</h3><span>3 tools</span></header><ul class="chips"><li>Encode Component</li><li>Decode</li><li>Parse to JSON</li></ul></article>
         <article class="tool"><header><h3>JWT</h3><span>1 tool</span></header><ul class="chips"><li>Decode header &amp; payload</li><li>Expiry in human time</li></ul></article>
+        <article class="tool"><header><h3>Certificate</h3><span>2 tools</span></header><ul class="chips"><li>Inspect PEM or chain</li><li>Days until expiry</li><li>Check a host</li><li>Works behind a proxy</li></ul></article>
         <article class="tool"><header><h3>Hash</h3><span>4 tools</span></header><ul class="chips"><li>MD5</li><li>SHA-1</li><li>SHA-256</li><li>SHA-512</li></ul></article>
         <article class="tool"><header><h3>HTML &amp; Hex</h3><span>4 tools</span></header><ul class="chips"><li>Escape entities</li><li>Unescape entities</li><li>Hex Encode</li><li>Hex Decode</li></ul></article>
         <article class="tool"><header><h3>Case</h3><span>8 tools</span></header><ul class="chips"><li>camelCase</li><li>PascalCase</li><li>snake_case</li><li>CONSTANT_CASE</li><li>kebab-case</li><li>Title Case</li><li>UPPER</li><li>lower</li></ul></article>
@@ -415,7 +417,7 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
     <div class="privacy">
       <div class="copy">
         <h2 id="privacy-title">Privacy you can read in one screen.</h2>
-        <p>Your text is processed locally and never sent anywhere. The extension makes no network requests unless you choose to: anonymous telemetry is <strong>off by default</strong>, and only turns on if you set <code>multitool.telemetry.enabled</code>.</p>
+        <p>Your text is processed locally and never sent anywhere. The extension makes no network requests unless you choose to: anonymous telemetry is <strong>off by default</strong>, and only turns on if you set <code>multitool.telemetry.enabled</code>. Certificate Check Host connects only to the host you type, when you run it, through your VS Code proxy if you have one.</p>
         <a href="https://github.com/preekmr/dev-multitool#privacy">Read exactly what is collected →</a>
       </div>
       <dl class="facts">
@@ -467,7 +469,10 @@ footer a{color:var(--dim)} footer a:hover{color:var(--text)}
       after: 'user_account_id\ncreated_at\nlast_login_time' },
     { command: 'Multitool: JSON Go to Path…', where: 'Every match highlighted in the editor', label: 'Query and file',
       before: '$.books[?(@.price > 10)].title\n\n{"books":[{"title":"Dune","price":9},{"title":"Emma","price":12},{"title":"Ulysses","price":15}]}',
-      after: '"Emma"      $.books[1].title\n"Ulysses"   $.books[2].title\n\nStatus bar: 1 of 2. F3 for the next match, Escape to clear.' }
+      after: '"Emma"      $.books[1].title\n"Ulysses"   $.books[2].title\n\nStatus bar: 1 of 2. F3 for the next match, Escape to clear.' },
+    { command: 'Multitool: Certificate Inspect', where: 'Opened in a new tab', label: 'Selection',
+      before: '-----BEGIN CERTIFICATE-----\nMIIDqDCCAy6gAwIBAgISA3p1c2VyLmV4YW1wbGUuZGV2MAoGCCqGSM49BAMDMDIx\n...\n-----END CERTIFICATE-----',
+      after: '{\n  "status": "valid, expires in 23 days",\n  "daysRemaining": 23,\n  "validTo": "2027-01-01T08:12:44.000Z",\n  "subject": "CN=api.example.dev",\n  "issuer": "C=US, O=Example CA, CN=E6",\n  "subjectAltNames": ["DNS:api.example.dev", "DNS:www.example.dev"],\n  "publicKey": "EC P-256",\n  "fingerprints": { "sha256": "4F:1A:...:9C" },\n  "warnings": ["Expires in under 30 days."]\n}' }
   ];
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
   var panel = document.getElementById('demo-panel');
