@@ -4,6 +4,7 @@
  */
 import * as vscode from 'vscode';
 import { checkHost, parseHostTarget } from '../../core/cert/host';
+import { describeProxy, resolveProxy } from '../../core/cert/proxy';
 import { ToolError } from '../../core/tool';
 import { tracked } from '../tracked';
 import { CERT } from './commands';
@@ -40,14 +41,25 @@ async function checkHostCommand(): Promise<void> {
   });
   if (input === undefined) return;
   const target = parseHostTarget(input);
+  const http = vscode.workspace.getConfiguration('http');
   const indent = vscode.workspace.getConfiguration('multitool').get<string | number>('indent', 'auto');
   const space = indent === 'tab' ? '\t' : typeof indent === 'number' ? indent : 2;
 
   try {
     await tracked(CERT.checkHost, 'newDocument', 1, async () => {
+      // VS Code's proxy settings first, then HTTPS_PROXY / HTTP_PROXY / ALL_PROXY / NO_PROXY.
+      const proxy = resolveProxy(target, {
+        proxy: http.get<string>('proxy', ''),
+        noProxy: http.get<string[]>('noProxy', []),
+        proxyAuthorization: http.get<string | null>('proxyAuthorization', null),
+        proxyStrictSSL: http.get<boolean>('proxyStrictSSL', true),
+        proxySupport: http.get<string>('proxySupport', 'override'),
+        env: process.env,
+      });
+      const via = proxy ? ` via ${describeProxy(proxy)}` : '';
       const result = await vscode.window.withProgress(
-        { location: vscode.ProgressLocation.Notification, title: `Connecting to ${target.host}:${target.port}…` },
-        () => checkHost(target),
+        { location: vscode.ProgressLocation.Notification, title: `Connecting to ${target.host}:${target.port}${via}…` },
+        () => checkHost(target, { proxy }),
       );
       const doc = await vscode.workspace.openTextDocument({ content: JSON.stringify(result, null, space), language: 'json' });
       await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.Beside, preview: false });

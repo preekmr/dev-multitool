@@ -169,8 +169,8 @@ describe('Certificate Check Host', () => {
   afterAll(() => new Promise<void>((done) => server.close(() => done())));
 
   it('reads the chain a server sends and checks trust and host name', async () => {
-    const trusted = await checkHost({ host: 'localhost', port }, () => at(notBefore, DAY), { host: '127.0.0.1', ca: root });
-    expect(trusted.connection).toMatchObject({ trusted: true, hostnameMatches: true });
+    const trusted = await checkHost({ host: 'localhost', port }, { now: () => at(notBefore, DAY), connectOptions: { host: '127.0.0.1', ca: root } });
+    expect(trusted.connection).toMatchObject({ via: 'direct', trusted: true, hostnameMatches: true });
     expect(trusted.connection.protocol).toMatch(/^TLSv1\.[23]$/);
     // A trusted chain is completed with the root from the CA list.
     expect(trusted.summary).toMatchObject({ certificates: 3, chain: 'in order: each certificate is signed by the next' });
@@ -183,7 +183,7 @@ describe('Certificate Check Host', () => {
     expect(untrusted.connection.hostnameMatches).toBe(true); // IP SAN 127.0.0.1
     expect(untrusted.summary.certificates).toBe(2);
 
-    const wrongName = await checkHost({ host: 'example.test', port }, undefined, { host: '127.0.0.1', ca: root });
+    const wrongName = await checkHost({ host: 'example.test', port }, { connectOptions: { host: '127.0.0.1', ca: root } });
     expect(wrongName.connection.hostnameMatches).toBe(false);
     expect(wrongName.connection.hostnameError).toMatch(/example\.test/);
   });

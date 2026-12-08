@@ -1,13 +1,16 @@
 /**
- * Certificate Check Host: connects to a host the user typed, reads the certificate chain it presents
- * and describes it. The only Dev Multitool code that opens a network connection, and only when the
- * user runs this command. Nothing but a TLS handshake is sent. Pure; no `vscode` import.
+ * Certificate Check Host: connects to a host the user typed (through their proxy, if they have one),
+ * reads the certificate chain it presents and describes it. The only Dev Multitool code that opens a
+ * network connection, and only when the user runs this command. Nothing but a TLS handshake (and, with
+ * a proxy, a CONNECT request naming the host) is sent. Pure; no `vscode` import.
  */
+import * as net from 'node:net';
 import { isIP } from 'node:net';
 import * as tls from 'node:tls';
 import { X509Certificate } from 'node:crypto';
 import { ToolError } from '../tool';
 import { inspectCertificates, type InspectResult } from './inspect';
+import { describeProxy, openTunnel, type ProxyConfig } from './proxy';
 
 export const DEFAULT_PORT = 443;
 export const CONNECT_TIMEOUT_MS = 10_000;
@@ -56,6 +59,8 @@ export interface HostResult {
   host: string;
   port: number;
   connection: {
+    /** "direct", or the proxy it went through (without credentials). */
+    via: string;
     protocol: string | null;
     cipher: string;
     /** Whether the chain is trusted by the runtime's CA list. */
@@ -86,11 +91,13 @@ function peerChain(socket: tls.TLSSocket): X509Certificate[] {
   return out;
 }
 
-function connectError(err: NodeJS.ErrnoException, target: HostTarget): ToolError {
+function connectError(err: NodeJS.ErrnoException, target: HostTarget, proxy?: ProxyConfig): ToolError {
+  if (err instanceof ToolError) return err;
   const where = `${target.host}:${target.port}`;
   switch (err.code) {
     case 'ENOTFOUND':
     case 'EAI_AGAIN':
+      if (proxy) return new ToolError(`Could not reach ${where} through the proxy: ${err.message}`);
       return new ToolError(`Could not find ${target.host} (DNS lookup failed).`);
     case 'ECONNREFUSED':
       return new ToolError(`${where} refused the connection.`);
@@ -98,7 +105,9 @@ function connectError(err: NodeJS.ErrnoException, target: HostTarget): ToolError
       return new ToolError(`${where} closed the connection during the TLS handshake. Is TLS served on port ${target.port}?`);
     case 'ETIMEDOUT':
       return new ToolError(
-        `Could not connect to ${where} within ${CONNECT_TIMEOUT_MS / 1000} seconds. Behind a proxy that blocks direct connections, this check can't reach the host.`,
+        proxy
+          ? `Could not reach ${where} through the proxy ${proxy.url.host} within ${CONNECT_TIMEOUT_MS / 1000} seconds.`
+          : `Could not connect to ${where} within ${CONNECT_TIMEOUT_MS / 1000} seconds. If you're behind a proxy, set http.proxy in VS Code.`,
       );
     default:
       if (/wrong version number|unknown protocol|packet length too long/i.test(err.message)) {
@@ -108,62 +117,78 @@ function connectError(err: NodeJS.ErrnoException, target: HostTarget): ToolError
   }
 }
 
-/** Connects, reads the chain and describes it. `connectOptions` lets tests trust their own CA. */
-export function checkHost(
-  target: HostTarget,
-  now: () => Date = () => new Date(),
-  connectOptions: Partial<tls.ConnectionOptions> = {},
-): Promise<HostResult> {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const finish = (fn: () => void) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer);
-      socket.destroy();
-      fn();
-    };
+export interface CheckHostOptions {
+  /** Clock for the validity report. */
+  now?: () => Date;
+  /** Connect through this HTTP(S) proxy (see `resolveProxy`). Default: directly. */
+  proxy?: ProxyConfig;
+  /** Extra TLS options, e.g. a test CA. */
+  connectOptions?: Partial<tls.ConnectionOptions>;
+}
+
+/** Connects (directly or through a proxy tunnel), reads the chain and describes it. */
+export async function checkHost(target: HostTarget, options: CheckHostOptions = {}): Promise<HostResult> {
+  const { now = () => new Date(), proxy, connectOptions = {} } = options;
+  const sockets: net.Socket[] = [];
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const err: NodeJS.ErrnoException = new Error('timeout');
+      err.code = 'ETIMEDOUT';
+      reject(connectError(err, target, proxy));
+    }, CONNECT_TIMEOUT_MS);
+  });
+
+  const run = async (): Promise<HostResult> => {
+    let tunnel: net.Socket | undefined;
+    if (proxy) {
+      const opened = openTunnel(proxy, target);
+      sockets.push(opened.socket);
+      tunnel = await opened.ready;
+    }
     const socket = tls.connect({
-      host: target.host,
-      port: target.port,
+      ...(tunnel ? { socket: tunnel } : { host: target.host, port: target.port }),
       servername: isIP(target.host) ? undefined : target.host,
       // We want to see bad certificates too, so the handshake must not fail on them; trust is reported below.
       rejectUnauthorized: false,
       ...connectOptions,
     });
-    const timer = setTimeout(() => {
-      const err: NodeJS.ErrnoException = new Error('timeout');
-      err.code = 'ETIMEDOUT';
-      finish(() => reject(connectError(err, target)));
-    }, CONNECT_TIMEOUT_MS);
-
-    socket.once('error', (err: NodeJS.ErrnoException) => finish(() => reject(connectError(err, target))));
-    socket.once('secureConnect', () => {
-      try {
-        const chain = peerChain(socket);
-        if (chain.length === 0) throw new ToolError(`${target.host}:${target.port} sent no certificate.`);
-        const identity = tls.checkServerIdentity(target.host, socket.getPeerCertificate());
-        const inspected = inspectCertificates(chain, now());
-        const authError = socket.authorizationError;
-        const result: HostResult = {
-          host: target.host,
-          port: target.port,
-          connection: {
-            protocol: socket.getProtocol(),
-            cipher: socket.getCipher().name,
-            trusted: socket.authorized,
-            ...(socket.authorized || !authError ? {} : { trustError: String(authError) }),
-            hostnameMatches: identity === undefined,
-            ...(identity ? { hostnameError: identity.message } : {}),
-          },
-          summary: inspected.summary,
-          certificates: inspected.certificates,
-          note: HOST_NOTE,
-        };
-        finish(() => resolve(result));
-      } catch (err) {
-        finish(() => reject(err));
-      }
+    sockets.push(socket);
+    await new Promise<void>((resolve, reject) => {
+      socket.once('error', (err: NodeJS.ErrnoException) => reject(connectError(err, target, proxy)));
+      socket.once('secureConnect', () => resolve());
     });
-  });
+
+    const chain = peerChain(socket);
+    if (chain.length === 0) throw new ToolError(`${target.host}:${target.port} sent no certificate.`);
+    const identity = tls.checkServerIdentity(target.host, socket.getPeerCertificate());
+    const inspected = inspectCertificates(chain, now());
+    const authError = socket.authorizationError;
+    return {
+      host: target.host,
+      port: target.port,
+      connection: {
+        via: proxy ? `proxy ${describeProxy(proxy)}` : 'direct',
+        protocol: socket.getProtocol(),
+        cipher: socket.getCipher().name,
+        trusted: socket.authorized,
+        ...(socket.authorized || !authError ? {} : { trustError: String(authError) }),
+        hostnameMatches: identity === undefined,
+        ...(identity ? { hostnameError: identity.message } : {}),
+      },
+      summary: inspected.summary,
+      certificates: inspected.certificates,
+      note: HOST_NOTE,
+    };
+  };
+
+  try {
+    const running = run();
+    running.catch(() => undefined); // a late failure after a timeout is already reported
+    return await Promise.race([running, timeout]);
+  } finally {
+    clearTimeout(timer);
+    // Outermost first: destroying a TLS socket also closes the tunnel under it.
+    for (const s of sockets.reverse()) if (!s.destroyed) s.destroy();
+  }
 }

@@ -130,8 +130,13 @@ Check when a certificate expires and what's in it, without `openssl x509 -text`.
 - **Multitool: Certificate Check Host…** asks for a host, such as `example.com`, `example.com:8443` or
   `https://example.com/path` (filled in from the selection), connects to it and reports the certificate chain it
   sends, whether VS Code trusts it, whether it covers the host name, and the TLS version and cipher. Only a TLS
-  handshake is sent, and only when you run the command. It connects directly, so it can't reach hosts behind a
-  proxy that blocks direct connections.
+  handshake is sent, and only when you run the command.
+- **Behind a proxy?** Check Host goes through VS Code's proxy: `http.proxy` (or, when that's empty, the
+  `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` environment variables), skipping hosts in `http.noProxy` or
+  `NO_PROXY`. A user name and password in the proxy URL, or `http.proxyAuthorization`, sign in to the proxy, and
+  `http.proxySupport: off` connects directly. http:// and https:// proxies work; SOCKS and PAC files don't yet.
+  The report says which way it went (`"via": "direct"` or the proxy, never its password). If your company's
+  proxy inspects TLS, you'll see its certificate rather than the site's, which is worth knowing too.
 
 For each certificate you get:
 
@@ -234,7 +239,8 @@ Or open **Preferences: Open Keyboard Shortcuts**, search for `Multitool` and cli
 
 Everything runs locally inside VS Code. The text you work on is never sent anywhere, and the extension makes
 no network requests unless you turn on telemetry (below). The one exception is **Certificate Check Host…**: when
-you run it, it opens a TLS connection to the host you typed, and sends nothing but the handshake. JWT decoding
+you run it, it opens a TLS connection to the host you typed, directly or through your proxy, and sends nothing
+but the handshake (plus, through a proxy, a request naming the host). JWT decoding
 does **not** verify signatures.
 
 The JSONPath queries in **Go to Path…** use [jsonpath-plus](https://github.com/JSONPath-Plus/JSONPath) in its safe
