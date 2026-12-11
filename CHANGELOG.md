@@ -2,7 +2,7 @@
 
 All notable changes to Dev Multitool are listed here.
 
-## Unreleased
+## 0.6.0 — 2026-12-11
 
 - **Certificate Inspect:** shows when a certificate expires (`valid, expires in 89 days`, `EXPIRED 3 days ago`),
   its subject, issuer, SANs, serial, signature and key algorithms, key usage, CA flag and SHA-1 / SHA-256
